@@ -1,11 +1,11 @@
 {
-    "name": "exploreworld_app",
-    "short_name": "exploreworld_app",
+    "name": "Zaino",
+    "short_name": "Zaino",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Yapay zekâ destekli seyahat rehberi",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
