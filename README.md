@@ -104,7 +104,7 @@ On the Android emulator the app reaches the backend at `http://10.0.2.2:8080`.
 
 ## Roadmap
 
-- [ ] Deploy the backend over HTTPS
+- [x] Deploy the backend (Render + Neon Postgres, HTTPS)
 - [ ] Android release on Google Play (closed test first)
 - [ ] iOS build
 - [ ] Persist the language choice on the device
