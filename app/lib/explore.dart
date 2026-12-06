@@ -355,17 +355,10 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
       _moreError = null;
     });
     try {
-      final prompt = appLang.value == 'en'
-          ? 'List the 15 most popular cities or regions to visit in ${cn(c.name)}. '
-              'Write only the names in English, comma-separated, on a single line. '
-              'No numbering, descriptions or anything else.'
-          : '${cn(c.name)} ülkesinde gezilecek en popüler 15 şehir veya bölgeyi yaz. '
-              'Sadece adları Türkçe yaz, virgülle ayır, tek satırda ver. '
-              'Numara, açıklama ya da başka hiçbir şey yazma.';
       final res = await http.post(
         Uri.parse('$baseUrl/api/ai'),
         headers: authHeaders(),
-        body: jsonEncode({'prompt': prompt}),
+        body: jsonEncode({'task': 'CITIES', 'country': cn(c.name), 'lang': appLang.value}),
       );
       if (res.statusCode == 429) throw Exception(aiLimitText());
       if (res.statusCode != 200) {
@@ -396,16 +389,10 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
       _cultureError = null;
     });
     try {
-      final lang = appLang.value == 'en' ? 'English' : 'Turkish';
-      final prompt = 'Recommend one well-known REAL book (novel or non-fiction) and one '
-          'well-known REAL song that represent or relate to ${cn(c.name)}. '
-          'Answer ONLY with valid JSON, no markdown: '
-          '{"book":{"title":"","author":"","why":"max 12 words"},'
-          '"song":{"title":"","artist":"","why":"max 12 words"}}. '
-          'Keep original titles. Write "why" in $lang.';
       final res = await http
           .post(Uri.parse('$baseUrl/api/ai'),
-              headers: authHeaders(), body: jsonEncode({'prompt': prompt}))
+              headers: authHeaders(),
+              body: jsonEncode({'task': 'CULTURE', 'country': cn(c.name), 'lang': appLang.value}))
           .timeout(const Duration(seconds: 60));
       if (res.statusCode == 429) {
         if (!mounted) return;

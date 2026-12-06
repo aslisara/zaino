@@ -1096,25 +1096,12 @@ class _AiGuidePageState extends State<AiGuidePage> {
       _lines = null;
       _favIds.clear();
     });
-    final prompt = appLang.value == 'en'
-        ? 'Write a short travel guide for $city, $country. '
-            'Write in English. Do not use markdown symbols (#, *, **), plain text only. '
-            'Use these headings, each on its own line: '
-            'Overview, Must-see (4-5 places, each on its own line, as "Place name - one sentence"), '
-            'What to eat (3-4 dishes, each on its own line, as "Dish name - one sentence"), '
-            'Tips (2-3 practical tips).'
-        : '$city, $country için kısa bir gezi rehberi hazırla. '
-            'Türkçe yaz. Markdown işaretleri (#, *, **) kullanma, düz metin yaz. '
-            'Şu başlıkları kullan, her başlık kendi satırında olsun: '
-            'Kısaca, Mutlaka gör (4-5 yer, her biri ayrı satırda, "Yer adı - tek cümle" biçiminde), '
-            'Ne yenir (3-4 yemek, her biri ayrı satırda, "Yemek adı - tek cümle" biçiminde), '
-            'İpucu (2-3 pratik öneri).';
     try {
       final res = await http
           .post(
             Uri.parse('$baseUrl/api/ai'),
             headers: authHeaders(),
-            body: jsonEncode({'prompt': prompt}),
+            body: jsonEncode({'task': 'GUIDE', 'city': city, 'country': country, 'lang': appLang.value}),
           )
           .timeout(const Duration(seconds: 90));
       if (res.statusCode == 200) {

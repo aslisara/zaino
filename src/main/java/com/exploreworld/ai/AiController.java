@@ -14,15 +14,18 @@ public class AiController {
 
     private final AiService aiService;
     private final AiUsageService usageService;
+    private final TravelPrompts prompts;
 
-    public AiController(AiService aiService, AiUsageService usageService) {
+    public AiController(AiService aiService, AiUsageService usageService, TravelPrompts prompts) {
         this.aiService = aiService;
         this.usageService = usageService;
+        this.prompts = prompts;
     }
 
     @PostMapping
     public AiResponse ask(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AiRequest request) {
+        String prompt = prompts.build(request);
         usageService.consume(Long.valueOf(jwt.getSubject()));
-        return new AiResponse(aiService.ask(request.prompt()));
+        return new AiResponse(aiService.ask(prompt));
     }
 }

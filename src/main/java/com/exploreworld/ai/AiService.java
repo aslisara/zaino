@@ -19,7 +19,8 @@ public class AiService {
     private static final Logger log = LoggerFactory.getLogger(AiService.class);
 
     private static final String SYSTEM_PROMPT =
-            "Sen deneyimli bir seyahat rehberisin. Türkçe, net ve kısa yanıt ver.";
+            "You are an experienced travel guide. Be clear and concise, "
+            + "and answer in the language the request asks for.";
 
     private final RestClient client;
     private final String apiKey;
@@ -66,14 +67,3 @@ public class AiService {
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-

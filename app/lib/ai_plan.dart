@@ -36,17 +36,15 @@ Map<String, dynamic> _parsePlan(String text) {
 }
 
 Future<Map<String, dynamic>> _askPlan(String city, String country, int days, String interests) async {
-  final en = appLang.value == 'en';
-  final lang = en ? 'English' : 'Turkish';
-  final prompt = 'Plan a $days-day trip to $city, $country. '
-      '${interests.isEmpty ? '' : 'Interests: $interests. '}'
-      'Answer ONLY with valid JSON, no markdown, no explanation. Format: '
-      '{"title":"short trip title","days":[{"day":1,"stops":[{"name":"place name","lat":41.8902,"lon":12.4922,"note":"max 12 words"}]}]}. '
-      'Use exactly $days days, 3 or 4 stops per day, in visiting order, '
-      'put geographically close places on the same day. '
-      'lat and lon are approximate decimal degrees. Write title, names and notes in $lang.';
   final res = await http
-      .post(Uri.parse('$baseUrl/api/ai'), headers: authHeaders(), body: jsonEncode({'prompt': prompt}))
+      .post(Uri.parse('$baseUrl/api/ai'), headers: authHeaders(), body: jsonEncode({
+        'task': 'PLAN',
+        'city': city,
+        'country': country,
+        'days': days,
+        'interests': interests,
+        'lang': appLang.value,
+      }))
       .timeout(const Duration(seconds: 90));
   if (res.statusCode == 429) throw Exception(aiLimitText());
   if (res.statusCode != 200) {
