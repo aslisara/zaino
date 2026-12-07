@@ -25,7 +25,8 @@ An AI-powered travel guide: spin a 3D globe, pick any of 196 countries, get an A
 **Backend (Spring Boot)**
 - Register / login with BCrypt-hashed passwords and JWT access tokens
 - Trips with days and ordered stops (add, move, delete), favorites, stickers, profile
-- AI endpoint that proxies prompts to the Anthropic API (the key never reaches the client)
+- AI endpoint that builds prompts on the server and calls the Anthropic API (the key never reaches the client)
+- PII masking: e-mail addresses, phone numbers, Turkish ID numbers (TCKN), IBANs and card numbers in user input are replaced with placeholders such as `[EMAIL]` before anything is sent to the AI model. TCKN, IBAN and card numbers are verified with their checksums to avoid false positives, and logs record only what kind of data was masked, never the values
 - Schema versioned with Flyway migrations
 - Unit tests with JUnit 5 and Mockito
 
@@ -100,7 +101,7 @@ On the Android emulator the app reaches the backend at `http://10.0.2.2:8080`.
 ./mvnw test
 ```
 
-33 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, stickers (duplicate detection, ownership checks), profile updates, account deletion, the daily AI usage limit and backend-built AI prompts. `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
+54 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, stickers (duplicate detection, ownership checks), profile updates, account deletion, the daily AI usage limit, backend-built AI prompts and PII masking. `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
 
 ## Roadmap
 
