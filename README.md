@@ -100,14 +100,14 @@ On the Android emulator the app reaches the backend at `http://10.0.2.2:8080`.
 ./mvnw test
 ```
 
-24 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, stickers (duplicate detection, ownership checks) and profile updates.
+33 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, stickers (duplicate detection, ownership checks), profile updates, account deletion, the daily AI usage limit and backend-built AI prompts. `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
 
 ## Roadmap
 
 - [x] Deploy the backend (Render + Neon Postgres, HTTPS)
 - [ ] Android release on Google Play (closed test first)
 - [ ] iOS build
-- [ ] Persist the language choice on the device
+- [x] Persist the language and theme choice on the device
 - [ ] Integration tests with Testcontainers
 
 ## Notes
