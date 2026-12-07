@@ -66,9 +66,12 @@ public class TravelPrompts {
                 + "Keep original titles. Write \"why\" in " + lang + ".";
     }
 
-    /** Kullanıcı metnindeki tırnak ve satır sonlarını temizler; prompt'un dışına taşamasın. */
+    /**
+     * Kullanıcıdan gelen her metin buradan geçer: önce kişisel veriler maskelenir (PiiMasker),
+     * sonra tırnak ve satır sonları temizlenir; prompt'un dışına taşamasın.
+     */
     static String clean(String s) {
-        return s == null ? "" : s.replaceAll("[\"\\r\\n\\\\]", " ").trim();
+        return s == null ? "" : PiiMasker.mask(s).replaceAll("[\"\\r\\n\\\\]", " ").trim();
     }
 
     private static String required(String value, String field) {
