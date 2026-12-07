@@ -2,6 +2,7 @@ import 'splash.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 import 'ai_plan.dart';
 import 'city_photos.dart';
 import 'explore.dart';
@@ -1003,6 +1004,7 @@ class _AiGuidePageState extends State<AiGuidePage> {
   final _city = TextEditingController(text: cityn('Roma'));
   final _country = TextEditingController(text: cn('İtalya'));
   List<_GuideLine>? _lines;
+  Map<String, dynamic>? _source; // rehberin dayandığı kaynak (Wikivoyage), yoksa null
   String _genCity = '';
   String _genCountry = '';
   String? _error;
@@ -1094,6 +1096,7 @@ class _AiGuidePageState extends State<AiGuidePage> {
       _loading = true;
       _error = null;
       _lines = null;
+      _source = null;
       _favIds.clear();
     });
     try {
@@ -1111,6 +1114,9 @@ class _AiGuidePageState extends State<AiGuidePage> {
           _genCity = city;
           _genCountry = country;
           _lines = _parse(_extractText(body));
+          _source = body is Map && body['source'] is Map
+              ? Map<String, dynamic>.from(body['source'] as Map)
+              : null;
         });
       } else {
         setState(() => _error = res.statusCode == 429
@@ -1383,6 +1389,36 @@ class _AiGuidePageState extends State<AiGuidePage> {
     return cards;
   }
 
+  Widget _sourceLine(Map<String, dynamic> source, ColorScheme cs, TextTheme tt) {
+    final url = Uri.tryParse('${source['url'] ?? ''}');
+    final label = t(
+      'Kaynak: ${source['name']} (${source['license']})',
+      'Source: ${source['name']} (${source['license']})',
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: url == null ? null : () => launchUrl(url, mode: LaunchMode.externalApplication),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Icon(Icons.menu_book_outlined, size: 16, color: cs.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(label,
+                    style: tt.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                      decoration: url == null ? null : TextDecoration.underline,
+                    )),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final lines = _lines;
@@ -1446,6 +1482,7 @@ class _AiGuidePageState extends State<AiGuidePage> {
             ),
             const SizedBox(height: 12),
             ..._sections(lines, cs),
+            if (_source != null) _sourceLine(_source!, cs, tt),
             Card(
               margin: EdgeInsets.zero,
               child: ExpansionTile(

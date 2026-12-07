@@ -11,7 +11,7 @@ An AI-powered travel guide: spin a 3D globe, pick any of 196 countries, get an A
 **Mobile / web app (Flutter)**
 - Interactive 3D globe (custom orthographic projection, drawn with `CustomPainter`) with all 196 countries, country borders and highlighting, zoom and search
 - Cities per country, plus "more cities" generated on demand
-- AI city guide: overview, must-see places, what to eat, tips. Every line can be favorited or added to a trip
+- AI city guide: overview, must-see places, what to eat, tips. Every line can be favorited or added to a trip. Guides are grounded in the city's Wikivoyage article, which is credited under the guide
 - City photos (Wikipedia / Wikimedia Commons) and a 5-day weather forecast (Open-Meteo)
 - AI trip planner: pick a city, days and interests, get a day-by-day plan saved as a trip
 - Trip map (OpenStreetMap): stops numbered and colored per day, route lines, day filter
@@ -25,7 +25,8 @@ An AI-powered travel guide: spin a 3D globe, pick any of 196 countries, get an A
 **Backend (Spring Boot)**
 - Register / login with BCrypt-hashed passwords and JWT access tokens
 - Trips with days and ordered stops (add, move, delete), favorites, stickers, profile
-- AI endpoint that proxies prompts to the Anthropic API (the key never reaches the client)
+- AI endpoint that builds prompts on the server and calls the Anthropic API (the key never reaches the client)
+- Retrieval-augmented generation (RAG): for city guides and trip plans the backend first fetches the city's Wikivoyage article (Turkish first, then English), keeps the useful sections and adds them to the prompt, so the model writes from real, current information instead of inventing places. Results are cached for 24 hours; if Wikivoyage is unreachable the guide is generated without it
 - Schema versioned with Flyway migrations
 - Unit tests with JUnit 5 and Mockito
 
@@ -48,7 +49,8 @@ An AI-powered travel guide: spin a 3D globe, pick any of 196 countries, get an A
 ```
 Flutter app ──HTTP/JSON + JWT──▶ Spring Boot API ──JPA──▶ PostgreSQL
      │                                  │
-     ├─ Open-Meteo (weather)            └─ Anthropic API (AI guides, plans)
+     ├─ Open-Meteo (weather)            ├─ Wikivoyage (city text for RAG)
+     │                                  └─ Anthropic API (AI guides, plans)
      ├─ Wikipedia (photos)
      └─ OpenStreetMap / Nominatim (map, geocoding)
 ```
@@ -67,7 +69,7 @@ Backend packages: `auth`, `user`, `profile`, `trip`, `favorite`, `sticker`, `ai`
 | PUT / DELETE | `/api/trips/{id}/stops/{stopId}` | Move (`/move`) / delete a stop |
 | GET / POST / DELETE | `/api/favorites` | Favorite places, foods, cities |
 | GET / POST / DELETE | `/api/stickers` | Sticker collection (one per user, country and city) |
-| POST | `/api/ai` | Send a prompt to the AI model |
+| POST | `/api/ai` | AI task (`GUIDE`, `PLAN`, `CITIES`, `CULTURE`); the response includes the Wikivoyage source when one was used |
 
 ## Running locally
 
@@ -100,7 +102,7 @@ On the Android emulator the app reaches the backend at `http://10.0.2.2:8080`.
 ./mvnw test
 ```
 
-33 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, stickers (duplicate detection, ownership checks), profile updates, account deletion, the daily AI usage limit and backend-built AI prompts. `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
+43 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, stickers (duplicate detection, ownership checks), profile updates, account deletion, the daily AI usage limit, backend-built AI prompts and the Wikivoyage retrieval (section filtering, fallback, caching, error handling). `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
 
 ## Roadmap
 
@@ -112,4 +114,4 @@ On the Android emulator the app reaches the backend at `http://10.0.2.2:8080`.
 
 ## Notes
 
-Map data © OpenStreetMap contributors. Photos from Wikipedia / Wikimedia Commons under their respective licenses. Weather data from Open-Meteo.
+Map data © OpenStreetMap contributors. Photos from Wikipedia / Wikimedia Commons under their respective licenses. Weather data from Open-Meteo. City guide text from Wikivoyage contributors under CC BY-SA 4.0.
