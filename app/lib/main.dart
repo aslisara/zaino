@@ -1,6 +1,7 @@
 import 'splash.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'ai_plan.dart';
 import 'city_photos.dart';
@@ -10,6 +11,8 @@ import 'names_en.dart';
 import 'profile_edit.dart';
 import 'stickers.dart';
 import 'trip_map.dart';
+import 'trip_calendar.dart';
+import 'trip_dates.dart';
 import 'trip_share.dart';
 import 'weather.dart';
 
@@ -65,13 +68,20 @@ class ExploreApp extends StatelessWidget {
       valueListenable: accentColor,
       builder: (_, seed, __) => ValueListenableBuilder<ThemeMode>(
         valueListenable: themeMode,
-        builder: (_, mode, __) => MaterialApp(
-          title: 'Zaino',
-          debugShowCheckedModeBanner: false,
-          theme: _buildTheme(Brightness.light, seed),
-          darkTheme: _buildTheme(Brightness.dark, seed),
-          themeMode: mode,
-          home: const SplashPage(),
+        builder: (_, mode, __) => ValueListenableBuilder<String>(
+          valueListenable: appLang,
+          builder: (_, lang, __) => MaterialApp(
+            title: 'Zaino',
+            debugShowCheckedModeBanner: false,
+            theme: _buildTheme(Brightness.light, seed),
+            darkTheme: _buildTheme(Brightness.dark, seed),
+            themeMode: mode,
+            // Tarih seçici gibi hazır bileşenler de uygulama dilinde görünsün.
+            locale: Locale(lang),
+            supportedLocales: const [Locale('tr'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: const SplashPage(),
+          ),
         ),
       ),
     );
@@ -556,6 +566,24 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _openTrip(dynamic id) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => TripDetailPage(tripId: id)),
+    );
+    // Detayda tarih değişmiş olabilir.
+    await _load();
+  }
+
+  void _openCalendar() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TripCalendarPage(trips: _trips, onOpenTrip: _openTrip),
+      ),
+    );
+  }
+
   Future<void> _addTrip() async {
     final created = await Navigator.push<Map<String, dynamic>>(
       context,
@@ -583,6 +611,11 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: Text(t('Seyahatlerim', 'My trips')),
         actions: [
+          IconButton(
+            tooltip: t('Seyahat takvimi', 'Trip calendar'),
+            icon: const Icon(Icons.calendar_month_outlined),
+            onPressed: _openCalendar,
+          ),
           IconButton(
             tooltip: t('Yenile', 'Refresh'),
             icon: const Icon(Icons.refresh),
@@ -618,6 +651,10 @@ class _HomePageState extends State<HomePage> {
                             final days = (trip['days'] is List)
                                 ? (trip['days'] as List).length
                                 : (trip['dayCount'] ?? '?');
+                            final start = parseDay(trip['startDate']);
+                            final when = start == null
+                                ? ''
+                                : '\n${rangeLabel(start, parseDay(trip['endDate']))}';
                             return Card(
                               margin: const EdgeInsets.symmetric(vertical: 6),
                               child: ListTile(
@@ -630,13 +667,9 @@ class _HomePageState extends State<HomePage> {
                                 title: Text('${trip['title'] ?? ''}',
                                     style: const TextStyle(fontWeight: FontWeight.w600)),
                                 subtitle: Text(
-                                    t('${trip['city'] ?? ''}, ${trip['country'] ?? ''} · $days gün', '${trip['city'] ?? ''}, ${trip['country'] ?? ''} · $days days')),
+                                    t('${trip['city'] ?? ''}, ${trip['country'] ?? ''} · $days gün$when', '${trip['city'] ?? ''}, ${trip['country'] ?? ''} · $days days$when')),
                                 trailing: const Icon(Icons.chevron_right),
-                                onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (_) => TripDetailPage(tripId: trip['id'])),
-                                ),
+                                onTap: () => _openTrip(trip['id']),
                               ),
                             );
                           },
@@ -658,6 +691,7 @@ class _CreateTripPageState extends State<CreateTripPage> {
   final _city = TextEditingController();
   final _country = TextEditingController();
   final _days = TextEditingController(text: '3');
+  DateTime? _start;
   String? _error;
   bool _saving = false;
 
@@ -684,6 +718,7 @@ class _CreateTripPageState extends State<CreateTripPage> {
           'city': _city.text.trim(),
           'country': _country.text.trim(),
           'dayCount': days,
+          if (_start != null) 'startDate': isoDay(_start!),
         }),
       );
       if (res.statusCode == 200 || res.statusCode == 201) {
@@ -695,6 +730,8 @@ class _CreateTripPageState extends State<CreateTripPage> {
           'city': body['city'] ?? _city.text.trim(),
           'country': body['country'] ?? _country.text.trim(),
           'dayCount': days,
+          'startDate': body['startDate'],
+          'endDate': body['endDate'],
         });
       } else {
         setState(() => _error = t('Kaydedilemedi (${res.statusCode})', 'Could not save (${res.statusCode})'));
@@ -733,6 +770,25 @@ class _CreateTripPageState extends State<CreateTripPage> {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                   labelText: t('Gün sayısı', 'Number of days'), border: OutlineInputBorder())),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final picked = await pickTripStart(context, _start);
+              if (picked != null) setState(() => _start = picked);
+            },
+            icon: const Icon(Icons.event_outlined),
+            label: Text(_start == null
+                ? t('Başlangıç tarihi (isteğe bağlı)', 'Start date (optional)')
+                : '${t('Başlangıç', 'Start')}: ${dayLabel(_start!)} ${_start!.year}'),
+          ),
+          if (_start != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => setState(() => _start = null),
+                child: Text(t('Tarihi kaldır', 'Clear date')),
+              ),
+            ),
           const SizedBox(height: 12),
           if (_error != null)
             Text(_error!, style: const TextStyle(color: Colors.red)),
@@ -791,6 +847,85 @@ class _TripDetailPageState extends State<TripDetailPage> {
       if (!mounted) return;
       setState(() => _error = t('Sunucuya ulaşılamadı', 'Could not reach the server'));
     }
+  }
+
+  Future<void> _setStart(DateTime? date) async {
+    try {
+      final res = await http.put(
+        Uri.parse('$baseUrl/api/trips/${widget.tripId}/start-date'),
+        headers: authHeaders(),
+        body: jsonEncode({'startDate': date == null ? null : isoDay(date)}),
+      );
+      if (res.statusCode == 200) {
+        if (!mounted) return;
+        setState(() => _trip = jsonDecode(utf8.decode(res.bodyBytes)));
+      } else {
+        _msg(t('Tarih kaydedilemedi (${res.statusCode})', 'Could not save the date (${res.statusCode})'));
+      }
+    } catch (e) {
+      _msg(t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+    }
+  }
+
+  Future<void> _pickStart() async {
+    final picked = await pickTripStart(context, parseDay(_trip?['startDate']));
+    if (picked != null) await _setStart(picked);
+  }
+
+  Widget _dateCard() {
+    final cs = Theme.of(context).colorScheme;
+    final start = parseDay(_trip?['startDate']);
+    if (start == null) {
+      return Card(
+        margin: const EdgeInsets.only(bottom: 16),
+        child: ListTile(
+          leading: Icon(Icons.event_outlined, color: cs.primary),
+          title: Text(t('Bu gezinin tarihi yok', 'This trip has no date')),
+          subtitle: Text(t('Tarih seçersen takvimde görünür ve telefon takvimine ekleyebilirsin.',
+              'Pick a date to see it in the calendar and add it to your phone calendar.')),
+          trailing: FilledButton.tonal(onPressed: _pickStart, child: Text(t('Tarih seç', 'Pick date'))),
+        ),
+      );
+    }
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.event, color: cs.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(rangeLabel(start, parseDay(_trip?['endDate'])),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                ),
+                IconButton(
+                  tooltip: t('Tarihi değiştir', 'Change date'),
+                  icon: const Icon(Icons.edit_calendar_outlined),
+                  onPressed: _pickStart,
+                ),
+                IconButton(
+                  tooltip: t('Tarihi kaldır', 'Clear date'),
+                  icon: const Icon(Icons.event_busy_outlined),
+                  onPressed: () => _setStart(null),
+                ),
+              ],
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => addTripToCalendar(context, widget.tripId),
+                icon: const Icon(Icons.edit_calendar),
+                label: Text(t('Telefon takvimine ekle', 'Add to phone calendar')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _addStop(int dayNumber) async {
@@ -910,8 +1045,11 @@ class _TripDetailPageState extends State<TripDetailPage> {
               : ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
+                    _dateCard(),
                     for (final d in days) ...[
-                      Text(t('${d['dayNumber']}. Gün', 'Day ${d['dayNumber']}'),
+                      Text(
+                          t('${d['dayNumber']}. Gün', 'Day ${d['dayNumber']}') +
+                              (parseDay(d['date']) == null ? '' : ' · ${dayLabel(parseDay(d['date'])!)}'),
                           style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,

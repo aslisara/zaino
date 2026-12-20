@@ -9,7 +9,13 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -40,7 +46,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health/**", "/api/auth/**").permitAll()
+                        .requestMatchers("/actuator/health/**", "/api/auth/**", "/api/calendar/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
         return http.build();
@@ -53,9 +59,24 @@ public class SecurityConfig {
 
     @Bean
     public JwtDecoder jwtDecoder(@Value("${app.jwt.secret}") String secret) {
-        return NimbusJwtDecoder.withSecretKey(key(secret))
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key(secret))
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
+        decoder.setJwtValidator(sessionTokenValidator());
+        return decoder;
+    }
+
+    /**
+     * Oturum token'ı doğrulayıcısı: süre kontrolüne ek olarak "purpose" claim'i taşıyan
+     * amaca özel token'ları (ör. takvim linki) reddeder; böylece bir takvim linki
+     * sızsa bile API'ye Bearer token olarak kullanılamaz.
+     */
+    public static OAuth2TokenValidator<Jwt> sessionTokenValidator() {
+        OAuth2TokenValidator<Jwt> noPurpose = jwt -> jwt.hasClaim("purpose")
+                ? OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token",
+                        "Amaca özel token oturum için kullanılamaz", null))
+                : OAuth2TokenValidatorResult.success();
+        return new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefault(), noPurpose);
     }
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {

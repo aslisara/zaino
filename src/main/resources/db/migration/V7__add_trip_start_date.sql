@@ -1,0 +1,3 @@
+-- Gezinin başlangıç tarihi (isteğe bağlı). Günlerin tarihleri bundan hesaplanır:
+-- 1. gün = start_date, 2. gün = start_date + 1 ...
+ALTER TABLE trips ADD COLUMN start_date DATE;
