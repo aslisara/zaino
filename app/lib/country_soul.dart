@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n.dart';
+import 'smart_bag.dart';
 import 'main.dart' show baseUrl, authHeaders, kCardNavy, kCoral, kDeepCoral, kIce, kInk, kNavy, kSpaceNavy;
 
 // ---------------- Ülkenin Ruhu ----------------
@@ -100,7 +101,10 @@ class _SpeakButton extends StatelessWidget {
 class CountrySoulPage extends StatefulWidget {
   final String code;
   final String fallbackName;
-  const CountrySoulPage({super.key, required this.code, required this.fallbackName});
+
+  /// Uygulamadaki Türkçe ülke adı (gezi ve çanta eşleşmesi için).
+  final String fallbackNameTr;
+  const CountrySoulPage({super.key, required this.code, required this.fallbackName, required this.fallbackNameTr});
 
   @override
   State<CountrySoulPage> createState() => _CountrySoulPageState();
@@ -296,6 +300,14 @@ class _CountrySoulPageState extends State<CountrySoulPage> {
                   ]),
                 ),
               ],
+              const SizedBox(height: 28),
+              Center(
+                child: TextButton(
+                  onPressed: () => SmartBagPage.openForCountry(context, widget.fallbackNameTr),
+                  child: Text(t('$name çantamı hazırla', 'Pack my bag for $name'),
+                      style: TextStyle(color: p.ink, fontWeight: FontWeight.w700, decoration: TextDecoration.underline)),
+                ),
+              ),
               const SizedBox(height: 40),
             ]),
           ),
