@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'explore.dart';
+import 'l10n.dart';
 import 'main.dart';
 
 class SplashPage extends StatefulWidget {
@@ -41,22 +42,25 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF06141F),
+      backgroundColor: const Color(0xFF060B20),
       body: Center(
         child: FadeTransition(
           opacity: _fade,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const MiniGlobe(size: 240, seconds: 8),
-              const SizedBox(height: 28),
-              const Text('Zaino',
-                  style: TextStyle(
-                      color: Colors.white, fontSize: 38, fontWeight: FontWeight.w700, letterSpacing: 4)),
-              const SizedBox(height: 8),
-              Text('Dünyayı sırtında taşı · Carry the world',
-                  style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 14)),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const MiniGlobe(size: 240, seconds: 8),
+                const SizedBox(height: 36),
+                const Text('zaino',
+                    style: TextStyle(color: Colors.white, fontSize: 56, fontWeight: FontWeight.w800, height: 1)),
+                const SizedBox(height: 16),
+                Text(t('Kaybolmaya değer yerler var', 'Some places are worth getting lost in'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Color(0xFFD9E4FF), fontSize: 22, fontWeight: FontWeight.w600, height: 1.25)),
+              ],
+            ),
           ),
         ),
       ),
