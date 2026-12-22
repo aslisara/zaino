@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#060B20",
     "theme_color": "#1B2C63",
-    "description": "Yapay zekâ destekli seyahat rehberi",
+    "description": "Kaybolmaya değer yerler için seyahat rehberi",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
