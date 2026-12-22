@@ -10,6 +10,7 @@ import 'explore.dart';
 import 'l10n.dart';
 import 'names_en.dart';
 import 'profile_edit.dart';
+import 'smart_bag.dart';
 import 'stickers.dart';
 import 'trip_map.dart';
 import 'trip_calendar.dart';
@@ -1238,6 +1239,15 @@ class _TripDetailPageState extends State<TripDetailPage> {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => TripMapPage(trip: _trip!)),
+              ),
+            ),
+          if (_trip != null)
+            IconButton(
+              tooltip: t('Çantamı hazırla', 'Pack my bag'),
+              icon: const Icon(Icons.backpack_outlined),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => SmartBagPage.forTrip(_trip!)),
               ),
             ),
           if (_trip != null)

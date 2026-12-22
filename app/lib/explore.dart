@@ -683,7 +683,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                           onPressed: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => CountrySoulPage(code: code, fallbackName: cn(sel.name))),
+                                builder: (_) => CountrySoulPage(code: code, fallbackName: cn(sel.name), fallbackNameTr: sel.name)),
                           ),
                           child: Text(t('Ülkenin ruhunu keşfet', 'Discover the soul of the country')),
                         ),
