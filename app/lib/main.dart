@@ -1,4 +1,5 @@
 import 'splash.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -103,6 +104,17 @@ class _LoginPageState extends State<LoginPage> {
   String? _error;
   bool _loading = false;
 
+  /// İstek birkaç saniyeyi geçerse sunucu büyük ihtimalle uykudan uyanıyordur
+  /// (Render ücretsiz plan); kullanıcıya bunu söyleriz.
+  bool _slow = false;
+  Timer? _slowTimer;
+
+  @override
+  void dispose() {
+    _slowTimer?.cancel();
+    super.dispose();
+  }
+
   String _errorFrom(http.Response res, String fallback) {
     try {
       final j = jsonDecode(utf8.decode(res.bodyBytes));
@@ -118,6 +130,11 @@ class _LoginPageState extends State<LoginPage> {
     setState(() {
       _loading = true;
       _error = null;
+      _slow = false;
+    });
+    _slowTimer?.cancel();
+    _slowTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted && _loading) setState(() => _slow = true);
     });
     try {
       if (_register) {
@@ -151,7 +168,13 @@ class _LoginPageState extends State<LoginPage> {
     } catch (e) {
       setState(() => _error = t('Sunucuya ulaşılamadı', 'Could not reach the server'));
     } finally {
-      if (mounted) setState(() => _loading = false);
+      _slowTimer?.cancel();
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _slow = false;
+        });
+      }
     }
   }
 
@@ -233,6 +256,14 @@ class _LoginPageState extends State<LoginPage> {
                                     : (_register ? t('Kayıt ol', 'Sign up') : t('Giriş yap', 'Log in'))),
                               ),
                             ),
+                            if (_slow) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                t('Sunucu uyanıyor, bir dakika sürebilir.', 'The server is waking up, this can take a minute.'),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: cs.onSurfaceVariant),
+                              ),
+                            ],
                             TextButton(
                               onPressed: _loading
                                   ? null

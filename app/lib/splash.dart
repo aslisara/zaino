@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'explore.dart';
 import 'main.dart';
 
@@ -17,6 +18,9 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
+    // Ücretsiz sunucu uyuyorsa açılış animasyonu sırasında uyandırmaya başla;
+    // kullanıcı giriş yapana kadar çoğu zaman hazır olur. Sonucu önemsiz.
+    http.get(Uri.parse('$baseUrl/actuator/health')).ignore();
     _timer = Timer(const Duration(milliseconds: 3200), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(PageRouteBuilder(
