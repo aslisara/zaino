@@ -41,5 +41,5 @@ Future<void> savePref(String key, String value) async {
 }
 
 /// Günlük yapay zekâ hakkı dolunca (HTTP 429) gösterilen mesaj.
-String aiLimitText() => t('Günlük yapay zekâ hakkın doldu. Yarın tekrar dene.',
-    "You've used today's AI quota. Try again tomorrow.");
+String aiLimitText() => t('Bugünlük rehber hakkın doldu. Yarın tekrar dene.',
+    "You've used today's guide quota. Try again tomorrow.");

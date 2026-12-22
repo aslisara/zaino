@@ -803,7 +803,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 24),
           Center(
-            child: Text(t('Zaino · yapay zekâ destekli seyahat rehberi', 'Zaino · AI-powered travel guide'),
+            child: Text(t('Zaino · seyahat rehberi', 'Zaino · travel guide'),
                 style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
           ),
         ],
@@ -1830,7 +1830,7 @@ class _AiGuidePageState extends State<AiGuidePage> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(t('Yapay zekâ rehberi', 'AI guide'))),
+      appBar: AppBar(title: Text(t('Seyahat rehberi', 'Travel guide'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

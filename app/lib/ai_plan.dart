@@ -21,7 +21,7 @@ Map<String, dynamic> _parsePlan(String text) {
   final a = text.indexOf('{');
   final b = text.lastIndexOf('}');
   if (a < 0 || b <= a) {
-    throw Exception(t('Yapay zekâ geçerli bir plan döndürmedi.', 'The AI did not return a valid plan.'));
+    throw Exception(t('Geçerli bir plan oluşturulamadı.', 'Could not create a valid plan.'));
   }
   try {
     final j = jsonDecode(text.substring(a, b + 1));
@@ -48,7 +48,7 @@ Future<Map<String, dynamic>> _askPlan(String city, String country, int days, Str
       .timeout(const Duration(seconds: 90));
   if (res.statusCode == 429) throw Exception(aiLimitText());
   if (res.statusCode != 200) {
-    throw Exception(t('Yapay zekâ yanıt vermedi (${res.statusCode}).', 'The AI did not respond (${res.statusCode}).'));
+    throw Exception(t('Plan oluşturulamadı (${res.statusCode}).', 'Could not create the plan (${res.statusCode}).'));
   }
   return _parsePlan(_extractText(jsonDecode(utf8.decode(res.bodyBytes))));
 }
@@ -108,7 +108,7 @@ Future<void> planTripWithAi(BuildContext context, String city, String country) a
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(t('Yapay zekâ ile gezi planı', 'Plan a trip with AI')),
+      title: Text(t('Gezi planı oluştur', 'Plan a trip')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,7 +180,7 @@ Future<void> planTripWithAi(BuildContext context, String city, String country) a
     nav.pop();
     final msg = '$e'.replaceFirst('Exception: ', '');
     messenger.showSnackBar(SnackBar(content: Text(msg.contains('TimeoutException')
-        ? t('Yapay zekâ çok geç yanıt verdi, tekrar dene.', 'The AI took too long, please try again.')
+        ? t('Yanıt çok gecikti, tekrar dene.', 'This took too long, please try again.')
         : msg)));
   }
 }
