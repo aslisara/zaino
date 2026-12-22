@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n.dart';
 import 'smart_bag.dart';
-import 'main.dart' show baseUrl, authHeaders, kCardNavy, kCoral, kDeepCoral, kIce, kInk, kNavy, kSpaceNavy;
+import 'main.dart' show baseUrl, authHeaders, kDisplayFont, kCardNavy, kCoral, kDeepCoral, kIce, kInk, kNavy, kSpaceNavy;
 
 // ---------------- Ülkenin Ruhu ----------------
 // İçerik veritabanından okunur (AI kullanılmaz). Ülke ISO koduyla tanınır,
@@ -62,7 +62,7 @@ class _Palette {
 }
 
 TextStyle _display(double size, Color color) =>
-    TextStyle(fontSize: size, fontWeight: FontWeight.w800, height: 1.1, color: color, letterSpacing: -0.5);
+    TextStyle(fontFamily: kDisplayFont, fontSize: size, fontWeight: FontWeight.w800, height: 1.1, color: color, letterSpacing: -0.5);
 
 Widget _backButton(BuildContext context) => Padding(
       padding: const EdgeInsets.all(8),
