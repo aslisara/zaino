@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.Generated;
 import org.hibernate.generator.EventType;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +36,10 @@ public class Trip {
 
     @Column(nullable = false, length = 100)
     private String country;
+
+    /** İsteğe bağlı; boşsa gezinin henüz tarihi yok. */
+    @Column(name = "start_date")
+    private LocalDate startDate;
 
     @Generated(event = EventType.INSERT)
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
@@ -68,4 +73,17 @@ public class Trip {
     public String getCountry() { return country; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public List<TripDay> getDays() { return days; }
+    public LocalDate getStartDate() { return startDate; }
+
+    public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
+
+    /** Verilen günün takvim tarihi (1. gün = başlangıç tarihi); tarih yoksa null. */
+    public LocalDate dateOfDay(int dayNumber) {
+        return startDate == null ? null : startDate.plusDays(dayNumber - 1L);
+    }
+
+    /** Son günün tarihi; tarih yoksa null. */
+    public LocalDate getEndDate() {
+        return startDate == null || days.isEmpty() ? startDate : dateOfDay(days.size());
+    }
 }

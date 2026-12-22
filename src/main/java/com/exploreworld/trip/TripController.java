@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
 
@@ -21,9 +22,11 @@ import java.util.List;
 public class TripController {
 
     private final TripService service;
+    private final CalendarTokenService calendarTokens;
 
-    public TripController(TripService service) {
+    public TripController(TripService service, CalendarTokenService calendarTokens) {
         this.service = service;
+        this.calendarTokens = calendarTokens;
     }
 
     @PostMapping
@@ -46,6 +49,29 @@ public class TripController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         service.delete(userId(jwt), id);
+    }
+
+    @PutMapping("/{id}/start-date")
+    public TripResponse setStartDate(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                     @RequestBody TripDateRequest request) {
+        return service.setStartDate(userId(jwt), id, request);
+    }
+
+    /**
+     * Telefon takvimine ekleme için kısa ömürlü, sadece bu gezinin .ics dosyasını
+     * indirmeye yetkili bir link üretir. Takvim uygulamaları Authorization başlığı
+     * gönderemediği için yetki linkin içindeki imzalı token ile taşınır.
+     */
+    @PostMapping("/{id}/calendar-link")
+    public CalendarLinkResponse calendarLink(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        Long userId = userId(jwt);
+        service.requireCalendarReady(userId, id);
+        CalendarTokenService.IssuedToken token = calendarTokens.issue(userId, id);
+        String url = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/calendar/{token}.ics")
+                .buildAndExpand(token.value())
+                .toUriString();
+        return new CalendarLinkResponse(url, token.expiresAt());
     }
 
     @PostMapping("/{id}/stops")

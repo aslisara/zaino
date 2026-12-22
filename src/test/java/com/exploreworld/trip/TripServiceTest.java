@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -165,5 +166,79 @@ class TripServiceTest {
         assertThat(names(day1)).containsExactly("A", "C");
         assertThat(orders(day1)).containsExactly(1, 2);
         verify(stopRepository).delete(any(TripStop.class));
+    }
+    // ---------- tarih / takvim ----------
+
+    @Test
+    @DisplayName("create: başlangıç tarihi verilirse gün tarihleri ondan hesaplanır")
+    void create_withStartDate_setsDayDates() {
+        when(trips.saveAndFlush(any(Trip.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TripResponse response = service.create(USER_ID,
+                new TripCreateRequest("Roma Gezisi", "Roma", "İtalya", 3, LocalDate.of(2027, 3, 30)));
+
+        assertThat(response.startDate()).isEqualTo(LocalDate.of(2027, 3, 30));
+        assertThat(response.endDate()).isEqualTo(LocalDate.of(2027, 4, 1));
+        assertThat(response.days()).extracting(TripResponse.Day::date).containsExactly(
+                LocalDate.of(2027, 3, 30), LocalDate.of(2027, 3, 31), LocalDate.of(2027, 4, 1));
+    }
+
+    @Test
+    @DisplayName("create: tarih verilmezse gezi tarihsiz kalır")
+    void create_withoutStartDate_hasNoDates() {
+        when(trips.saveAndFlush(any(Trip.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TripResponse response = service.create(USER_ID, new TripCreateRequest("Roma Gezisi", "Roma", "İtalya", 2));
+
+        assertThat(response.startDate()).isNull();
+        assertThat(response.endDate()).isNull();
+        assertThat(response.days()).extracting(TripResponse.Day::date).containsOnlyNulls();
+    }
+
+    @Test
+    @DisplayName("setStartDate: tarihi ayarlar ve null ile kaldırır")
+    void setStartDate_setsAndClears() {
+        Trip trip = tripWithDays(2);
+        tripExists(trip);
+
+        TripResponse set = service.setStartDate(USER_ID, TRIP_ID, new TripDateRequest(LocalDate.of(2027, 7, 1)));
+        assertThat(set.endDate()).isEqualTo(LocalDate.of(2027, 7, 2));
+
+        TripResponse cleared = service.setStartDate(USER_ID, TRIP_ID, new TripDateRequest(null));
+        assertThat(cleared.startDate()).isNull();
+    }
+
+    @Test
+    @DisplayName("setStartDate: başkasının gezisi için 404")
+    void setStartDate_otherUsersTrip_notFound() {
+        when(trips.findByIdAndUserId(TRIP_ID, USER_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.setStartDate(USER_ID, TRIP_ID, new TripDateRequest(LocalDate.now())))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("calendar: tarihsiz gezi için 409")
+    void calendar_withoutStartDate_conflict() {
+        tripExists(tripWithDays(2));
+
+        assertThatThrownBy(() -> service.calendar(USER_ID, TRIP_ID))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        assertThatThrownBy(() -> service.requireCalendarReady(USER_ID, TRIP_ID))
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    @DisplayName("calendar: tarihli gezi için her güne bir etkinlik üretir")
+    void calendar_withStartDate_rendersEvents() {
+        Trip trip = tripWithDays(2);
+        trip.setStartDate(LocalDate.of(2027, 5, 10));
+        tripExists(trip);
+
+        String ics = service.calendar(USER_ID, TRIP_ID);
+
+        assertThat(ics).contains("DTSTART;VALUE=DATE:20270510", "DTSTART;VALUE=DATE:20270511");
     }
 }

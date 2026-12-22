@@ -16,6 +16,7 @@ An AI-powered travel guide: spin a 3D globe, pick any of 196 countries, get an A
 - AI trip planner: pick a city, days and interests, get a day-by-day plan saved as a trip
 - Trip map (OpenStreetMap): stops numbered and colored per day, route lines, day filter
 - Share a trip via WhatsApp, e-mail or clipboard
+- Trip calendar: optional start date per trip, a month view with all dated trips, dates on every day of the plan, and "Add to phone calendar" (exports the trip as an `.ics` file that Google Calendar, Apple Calendar and Outlook can import)
 - Book and song recommendation for every country
 - Sticker collection: collect a sticker (country silhouette) for each place you visited; visited countries light up on the globe; progress stats
 - Profile: display name, short bio, accent color that themes the whole app
@@ -25,6 +26,7 @@ An AI-powered travel guide: spin a 3D globe, pick any of 196 countries, get an A
 **Backend (Spring Boot)**
 - Register / login with BCrypt-hashed passwords and JWT access tokens
 - Trips with days and ordered stops (add, move, delete), favorites, stickers, profile
+- iCalendar (RFC 5545) export: one all-day event per trip day with the stops in the description; text escaping and 75-octet line folding done by hand. The `.ics` is served through a signed link that is valid for 10 minutes and only for that trip, because calendar apps cannot send an `Authorization` header. These purpose-scoped tokens are rejected as normal API tokens, and session tokens are rejected on the calendar link
 - AI endpoint that builds prompts on the server and calls the Anthropic API (the key never reaches the client)
 - PII masking: e-mail addresses, phone numbers, Turkish ID numbers (TCKN), IBANs and card numbers in user input are replaced with placeholders such as `[EMAIL]` before anything is sent to the AI model. TCKN, IBAN and card numbers are verified with their checksums to avoid false positives, and logs record only what kind of data was masked, never the values
 - Schema versioned with Flyway migrations
@@ -64,6 +66,9 @@ Backend packages: `auth`, `user`, `profile`, `trip`, `favorite`, `sticker`, `ai`
 | GET / PUT | `/api/profile` | Read / update display name, bio, accent color |
 | GET / POST | `/api/trips` | List / create trips |
 | GET / DELETE | `/api/trips/{id}` | Trip with days and stops / delete |
+| PUT | `/api/trips/{id}/start-date` | Set or clear the start date (`null` clears) |
+| POST | `/api/trips/{id}/calendar-link` | Short-lived link to the trip's `.ics` file |
+| GET | `/api/calendar/{token}.ics` | Download the calendar file (public, authorized by the signed token) |
 | POST | `/api/trips/{id}/stops` | Add a stop |
 | PUT / DELETE | `/api/trips/{id}/stops/{stopId}` | Move (`/move`) / delete a stop |
 | GET / POST / DELETE | `/api/favorites` | Favorite places, foods, cities |
@@ -101,7 +106,7 @@ On the Android emulator the app reaches the backend at `http://10.0.2.2:8080`.
 ./mvnw test
 ```
 
-54 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, stickers (duplicate detection, ownership checks), profile updates, account deletion, the daily AI usage limit, backend-built AI prompts and PII masking. `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
+71 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, trip dates and the iCalendar export (escaping, line folding, all-day dates), calendar link tokens (expired, tampered and wrong-purpose tokens), stickers (duplicate detection, ownership checks), profile updates, account deletion, the daily AI usage limit, backend-built AI prompts and PII masking. `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
 
 ## Roadmap
 
