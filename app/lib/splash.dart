@@ -53,8 +53,8 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
                 const MiniGlobe(size: 240, seconds: 8),
                 const SizedBox(height: 36),
                 const ZainoWordmark(size: 76),
-                const SizedBox(height: 18),
-                Text(t('Kaybolmaya değer yerler var', 'Some places are worth getting lost in'),
+                const SizedBox(height: 40),
+                Text(t('Kaybolmaya değer yerler var.', 'Some places are worth getting lost in.'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                         fontFamily: kBodyFont,
