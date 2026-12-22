@@ -4,12 +4,13 @@ import 'package:http/http.dart' as http;
 import 'l10n.dart';
 import 'main.dart' show baseUrl, authHeaders;
 
-const Color kDefaultAccent = Color(0xFF00897B);
+const Color kDefaultAccent = Color(0xFF1B2C63);
 
 /// Kullanıcının seçtiği vurgu rengi; uygulamanın bütün teması buna göre boyanır.
 final ValueNotifier<Color> accentColor = ValueNotifier<Color>(kDefaultAccent);
 
 const List<Color> kAccentChoices = [
+  Color(0xFF1B2C63),
   Color(0xFF00897B),
   Color(0xFF1976D2),
   Color(0xFF7B1FA2),
