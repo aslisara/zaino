@@ -96,8 +96,8 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _email = TextEditingController(text: 'test@test.com');
-  final _password = TextEditingController(text: '12345678');
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   final _name = TextEditingController();
   bool _register = false;
   String? _error;
