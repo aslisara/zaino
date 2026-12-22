@@ -42,6 +42,41 @@ final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
 // Zaino paleti (tasarim/DEVIR.md). Kullanıcının vurgu rengi ve açık/koyu tema seçimi korunur;
 // zemin, kart ve ana düğme renkleri bu sabitlerden gelir. Küre kendi sabit renkleriyle çizilir.
 const kSpaceNavy = Color(0xFF060B20); // koyu zemin
+
+/// Başlık ve metin yazı tipleri (DEVIR: başlıkta Bricolage Grotesque, metinde Figtree).
+const String kDisplayFont = 'BricolageGrotesque';
+const String kBodyFont = 'Figtree';
+
+/// "zaino" yazısı: sıkı harf aralığıyla kalın Bricolage.
+class ZainoWordmark extends StatelessWidget {
+  final double size;
+  const ZainoWordmark({super.key, required this.size});
+
+  @override
+  Widget build(BuildContext context) => Text(
+        'zaino',
+        style: TextStyle(
+          fontFamily: kDisplayFont,
+          fontWeight: FontWeight.w800,
+          fontSize: size,
+          height: 1,
+          letterSpacing: -size * 0.045,
+          color: Colors.white,
+        ),
+      );
+}
+
+/// Alt ağaçtaki metinleri (alanlar, düğmeler) Figtree ile yazar.
+Widget withBodyFont(BuildContext context, Widget child) {
+  final theme = Theme.of(context);
+  return Theme(
+    data: theme.copyWith(
+      textTheme: theme.textTheme.apply(fontFamily: kBodyFont),
+      primaryTextTheme: theme.primaryTextTheme.apply(fontFamily: kBodyFont),
+    ),
+    child: child,
+  );
+}
 const kInk = Color(0xFF0C1535); // metin, mercan üstündeki yazı
 const kNavy = Color(0xFF1B2C63); // ana renk
 const kCardNavy = Color(0xFF141D40); // koyu zemindeki kartlar
@@ -236,8 +271,8 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    const input = TextStyle(color: Colors.white, fontSize: 17);
-    return Scaffold(
+    const input = TextStyle(fontFamily: kBodyFont, color: Colors.white, fontSize: 17);
+    return withBodyFont(context, Scaffold(
       backgroundColor: _bg,
       body: LayoutBuilder(
         builder: (context, box) {
@@ -272,12 +307,16 @@ class _LoginPageState extends State<LoginPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('zaino',
-                              style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 8),
+                          const ZainoWordmark(size: 30),
+                          const SizedBox(height: 14),
                           Text(t('Kaybolmaya hazır mısın?', 'Ready to get lost?'),
                               style: const TextStyle(
-                                  color: Colors.white, fontSize: 38, fontWeight: FontWeight.w800, height: 1.12)),
+                                  fontFamily: kDisplayFont,
+                                  color: Colors.white,
+                                  fontSize: 42,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.04,
+                                  letterSpacing: -1.2)),
                           const SizedBox(height: 20),
                           if (_register) ...[
                             TextField(
@@ -323,7 +362,7 @@ class _LoginPageState extends State<LoginPage> {
                                 disabledBackgroundColor: Colors.white70,
                                 disabledForegroundColor: _bg,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-                                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                                textStyle: const TextStyle(fontFamily: kBodyFont, fontSize: 16, fontWeight: FontWeight.w700),
                               ),
                               onPressed: _loading ? null : _submit,
                               child: Text(_loading
@@ -373,7 +412,7 @@ class _LoginPageState extends State<LoginPage> {
           );
         },
       ),
-    );
+    ));
   }
 }
 
