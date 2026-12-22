@@ -217,119 +217,165 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  // Giriş ekranı kullanıcının temasından bağımsız olarak hep koyudur (tasarim/ekranlar/02-giris.png).
+  static const _bg = Color(0xFF060B20);
+  static const _label = Color(0xFFB4BDD3);
+  static const _line = Color(0xFF6F7B99);
+
+  InputDecoration _field(String label) => InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: _label),
+        floatingLabelStyle: const TextStyle(color: _label),
+        border: InputBorder.none,
+        enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: _line)),
+        focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Colors.white, width: 1.5)),
+        filled: false,
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
+    const input = TextStyle(color: Colors.white, fontSize: 17);
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [cs.primaryContainer, cs.surface],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
+      backgroundColor: _bg,
+      body: LayoutBuilder(
+        builder: (context, box) {
+          // Ölçüler 390 genişlikteki tasarıma göre oranlanır; geniş ekranda form 480'de durur.
+          final w = box.maxWidth < 480 ? box.maxWidth : 480.0;
+          final k = w / 390;
+          return SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Center(
+              child: SizedBox(
+                width: w,
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const MiniGlobe(size: 190),
-                    const SizedBox(height: 8),
-                    Text('Zaino',
-                        style: tt.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 4),
-                    Text(t('Yapay zekâ destekli seyahat rehberin', 'Your AI-powered travel guide'),
-                        style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                    const SizedBox(height: 24),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          children: [
-                            if (_register) ...[
-                              TextField(
-                                controller: _name,
-                                decoration: InputDecoration(
-                                  labelText: t('Adın', 'Your name'),
-                                  prefixIcon: Icon(Icons.person_outline),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
+                    // Mevcut küre büyütülür ve sağ üstten taşar; taşan kısım kesilir.
+                    SizedBox(
+                      width: w,
+                      height: 400 * k,
+                      child: Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          Positioned(
+                            left: 10 * k,
+                            top: -178 * k,
+                            child: MiniGlobe(size: 560 * k, seconds: 90),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(32, 8, 32, 32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('zaino',
+                              style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 8),
+                          Text(t('Kaybolmaya hazır mısın?', 'Ready to get lost?'),
+                              style: const TextStyle(
+                                  color: Colors.white, fontSize: 38, fontWeight: FontWeight.w800, height: 1.12)),
+                          const SizedBox(height: 20),
+                          if (_register) ...[
                             TextField(
-                              controller: _email,
-                              keyboardType: TextInputType.emailAddress,
-                              decoration: InputDecoration(
-                                labelText: t('E-posta', 'Email'),
-                                prefixIcon: Icon(Icons.mail_outline),
-                              ),
+                              controller: _name,
+                              style: input,
+                              cursorColor: Colors.white,
+                              textInputAction: TextInputAction.next,
+                              decoration: _field(t('Adın', 'Your name')),
                             ),
+                            const SizedBox(height: 8),
+                          ],
+                          TextField(
+                            controller: _email,
+                            style: input,
+                            cursorColor: Colors.white,
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.email],
+                            textInputAction: TextInputAction.next,
+                            decoration: _field(t('E-posta', 'Email')),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _password,
+                            style: input,
+                            cursorColor: Colors.white,
+                            obscureText: true,
+                            autofillHints: const [AutofillHints.password],
+                            onSubmitted: (_) => _loading ? null : _submit(),
+                            decoration: _field(t('Şifre', 'Password')),
+                          ),
+                          if (_error != null) ...[
                             const SizedBox(height: 12),
-                            TextField(
-                              controller: _password,
-                              obscureText: true,
-                              onSubmitted: (_) => _loading ? null : _submit(),
-                              decoration: InputDecoration(
-                                labelText: t('Şifre', 'Password'),
-                                prefixIcon: Icon(Icons.lock_outline),
+                            Text(_error!, style: const TextStyle(color: Color(0xFFFFB4A8))),
+                          ],
+                          const SizedBox(height: 28),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 56,
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: _bg,
+                                disabledBackgroundColor: Colors.white70,
+                                disabledForegroundColor: _bg,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                               ),
+                              onPressed: _loading ? null : _submit,
+                              child: Text(_loading
+                                  ? t('Bekleyin...', 'Please wait...')
+                                  : (_register ? t('Kayıt ol', 'Sign up') : t('Giriş yap', 'Log in'))),
                             ),
-                            if (_error != null) ...[
-                              const SizedBox(height: 12),
-                              Text(_error!, style: TextStyle(color: cs.error)),
-                            ],
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 48,
-                              child: FilledButton(
-                                onPressed: _loading ? null : _submit,
-                                child: Text(_loading
-                                    ? t('Bekleyin...', 'Please wait...')
-                                    : (_register ? t('Kayıt ol', 'Sign up') : t('Giriş yap', 'Log in'))),
-                              ),
-                            ),
-                            if (_slow) ...[
-                              const SizedBox(height: 10),
-                              Text(
-                                t('Sunucu uyanıyor, bir dakika sürebilir.', 'The server is waking up, this can take a minute.'),
+                          ),
+                          if (_slow) ...[
+                            const SizedBox(height: 12),
+                            Center(
+                              child: Text(
+                                t('Sunucu uyanıyor, bir dakika sürebilir.',
+                                    'The server is waking up, this can take a minute.'),
                                 textAlign: TextAlign.center,
-                                style: TextStyle(color: cs.onSurfaceVariant),
+                                style: const TextStyle(color: _label),
                               ),
-                            ],
-                            TextButton(
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          Center(
+                            child: TextButton(
+                              style: TextButton.styleFrom(foregroundColor: Colors.white),
                               onPressed: _loading
                                   ? null
                                   : () => setState(() {
                                         _register = !_register;
                                         _error = null;
                                       }),
-                              child: Text(_register
-                                  ? t('Hesabın var mı? Giriş yap', 'Already have an account? Log in')
-                                  : t('Hesabın yok mu? Kayıt ol', 'No account yet? Sign up')),
+                              child: Text.rich(TextSpan(children: [
+                                TextSpan(
+                                    text: _register
+                                        ? t('Hesabın var mı? ', 'Already have an account? ')
+                                        : t('Hesabın yok mu? ', 'No account yet? ')),
+                                TextSpan(
+                                    text: _register ? t('Giriş yap', 'Log in') : t('Kayıt ol', 'Sign up'),
+                                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                              ])),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 }
 
-// ---------------- ANA KABUK (ALT MENÜ) ----------------
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
   @override
