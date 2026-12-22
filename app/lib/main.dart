@@ -350,6 +350,94 @@ class _ProfilePageState extends State<ProfilePage> {
     if (updated != null && mounted) setState(() => _me = updated);
   }
 
+  Future<void> _changePassword() async {
+    final current = TextEditingController();
+    final next = TextEditingController();
+    final again = TextEditingController();
+    String? error;
+    bool saving = false;
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          Future<void> save() async {
+            if (next.text.length < 8) {
+              setD(() => error = t('Yeni şifre en az 8 karakter olmalı', 'The new password must be at least 8 characters'));
+              return;
+            }
+            if (next.text != again.text) {
+              setD(() => error = t('Yeni şifreler aynı değil', 'The new passwords do not match'));
+              return;
+            }
+            setD(() {
+              saving = true;
+              error = null;
+            });
+            try {
+              final res = await http.put(
+                Uri.parse('$baseUrl/api/me/password'),
+                headers: authHeaders(),
+                body: jsonEncode({'currentPassword': current.text, 'newPassword': next.text}),
+              );
+              if (res.statusCode == 204 || res.statusCode == 200) {
+                if (ctx.mounted) Navigator.pop(ctx, true);
+                return;
+              }
+              String msg = t('Şifre değiştirilemedi (${res.statusCode})', 'Could not change the password (${res.statusCode})');
+              try {
+                final m = (jsonDecode(utf8.decode(res.bodyBytes)) as Map)['message'];
+                if (res.statusCode == 400 && m is String && m.contains('Mevcut')) {
+                  msg = t('Mevcut şifre yanlış', 'Current password is wrong');
+                } else if (res.statusCode == 400 && m is String && m.contains('aynı')) {
+                  msg = t('Yeni şifre eskisiyle aynı olamaz', 'The new password must differ from the old one');
+                }
+              } catch (_) {}
+              setD(() => error = msg);
+            } catch (_) {
+              setD(() => error = t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+            } finally {
+              if (ctx.mounted) setD(() => saving = false);
+            }
+          }
+
+          InputDecoration deco(String label) => InputDecoration(labelText: label);
+          return AlertDialog(
+            title: Text(t('Şifre değiştir', 'Change password')),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(controller: current, obscureText: true, decoration: deco(t('Mevcut şifre', 'Current password'))),
+                  const SizedBox(height: 8),
+                  TextField(controller: next, obscureText: true, decoration: deco(t('Yeni şifre (en az 8)', 'New password (min 8)'))),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: again,
+                    obscureText: true,
+                    decoration: deco(t('Yeni şifre (tekrar)', 'New password (again)')),
+                    onSubmitted: (_) => saving ? null : save(),
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(error!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: saving ? null : () => Navigator.pop(ctx, false), child: Text(t('Vazgeç', 'Cancel'))),
+              FilledButton(onPressed: saving ? null : save, child: Text(saving ? t('Kaydediliyor...', 'Saving...') : t('Kaydet', 'Save'))),
+            ],
+          );
+        },
+      ),
+    );
+    if (done == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(t('Şifren değiştirildi', 'Your password has been changed'))));
+    }
+  }
+
   void _logout() {
     authToken = null;
     accentColor.value = kDefaultAccent;
@@ -496,6 +584,12 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           const SizedBox(height: 28),
+          OutlinedButton.icon(
+            onPressed: _changePassword,
+            icon: const Icon(Icons.password),
+            label: Text(t('Şifre değiştir', 'Change password')),
+          ),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _logout,
             icon: const Icon(Icons.logout),
