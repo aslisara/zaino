@@ -46,7 +46,8 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health/**", "/api/auth/**", "/api/calendar/**").permitAll()
+                        // /error açık olmalı: yoksa girişsiz uçlardaki her hata 401'e dönüşür.
+                        .requestMatchers("/actuator/health/**", "/api/auth/**", "/api/calendar/**", "/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
         return http.build();
