@@ -63,6 +63,7 @@ Backend packages: `auth`, `user`, `profile`, `trip`, `favorite`, `sticker`, `ai`
 | Method | Path | Description |
 |---|---|---|
 | POST | `/api/auth/register`, `/api/auth/login` | Create account, get a JWT |
+| PUT | `/api/me/password` | Change password (needs the current one) |
 | GET / PUT | `/api/profile` | Read / update display name, bio, accent color |
 | GET / POST | `/api/trips` | List / create trips |
 | GET / DELETE | `/api/trips/{id}` | Trip with days and stops / delete |
@@ -106,7 +107,7 @@ On the Android emulator the app reaches the backend at `http://10.0.2.2:8080`.
 ./mvnw test
 ```
 
-71 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, trip dates and the iCalendar export (escaping, line folding, all-day dates), calendar link tokens (expired, tampered and wrong-purpose tokens), stickers (duplicate detection, ownership checks), profile updates, account deletion, the daily AI usage limit, backend-built AI prompts and PII masking. `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
+75 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, trip dates and the iCalendar export (escaping, line folding, all-day dates), calendar link tokens (expired, tampered and wrong-purpose tokens), stickers (duplicate detection, ownership checks), profile updates, password change, account deletion, the daily AI usage limit, backend-built AI prompts and PII masking. `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
 
 ## Roadmap
 
