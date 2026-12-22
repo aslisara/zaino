@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import 'country_soul.dart';
 import 'l10n.dart';
 import 'main.dart' show AiGuidePage, baseUrl, authHeaders;
 import 'names_en.dart';
@@ -267,6 +268,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
   @override
   void initState() {
     super.initState();
+    loadSoulCountries();
     _syncVisited();
     myStickers.addListener(_onStickers);
     _spin = AnimationController(vsync: this, duration: const Duration(seconds: 1))
@@ -548,6 +550,10 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.of(context).size.height * 0.32,
                 ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                Flexible(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(14),
                   child: Column(
@@ -660,6 +666,32 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                       ),
                     ],
                   ),
+                ),
+                ),
+                // Ülkenin Ruhu: içeriği hazır ülkelerde kartın dibine sabit; şehirler üstünde kayar.
+                ValueListenableBuilder<Map<String, String>>(
+                  valueListenable: soulCountries,
+                  builder: (context, soul, _) {
+                    final code = soul[sel.name];
+                    if (code == null) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: FilledButton(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => CountrySoulPage(code: code, fallbackName: cn(sel.name))),
+                          ),
+                          child: Text(t('Ülkenin ruhunu keşfet', 'Discover the soul of the country')),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                  ],
                 ),
               ),
             ),
