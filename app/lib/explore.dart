@@ -477,7 +477,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
         title: Text(t('Keşfet', 'Explore')),
         actions: [
           IconButton(
-            tooltip: t('Yapay zekâ rehberi', 'AI guide'),
+            tooltip: t('Seyahat rehberi', 'Travel guide'),
             icon: const Icon(Icons.auto_awesome),
             onPressed: () => Navigator.push(
               context,
