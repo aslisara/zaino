@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'country_soul.dart';
+import 'daily_place.dart';
 import 'l10n.dart';
 import 'main.dart' show AiGuidePage, baseUrl, authHeaders;
 import 'names_en.dart';
@@ -269,6 +270,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
   void initState() {
     super.initState();
     loadSoulCountries();
+    loadDailyPlace();
     _syncVisited();
     myStickers.addListener(_onStickers);
     _spin = AnimationController(vsync: this, duration: const Duration(seconds: 1))
@@ -487,6 +489,8 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
       body: Column(
         children: [
           Expanded(
+            child: Stack(children: [
+            Positioned.fill(
             child: LayoutBuilder(
               builder: (context, box) {
                 final size = Size(box.maxWidth, box.maxHeight);
@@ -533,6 +537,10 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                 );
               },
             ),
+            ),
+            // Günün yeri etiketi kürenin sol altında; küre çizimi değişmez.
+            const Positioned(left: 12, bottom: 12, child: DailyPlaceChip()),
+            ]),
           ),
           if (sel == null)
             Padding(
