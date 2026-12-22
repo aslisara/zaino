@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'ai_plan.dart';
 import 'city_photos.dart';
 import 'explore.dart';
@@ -23,6 +24,37 @@ import 'weather.dart';
 const String baseUrl =
     String.fromEnvironment('API_URL', defaultValue: 'https://zaino.onrender.com');
 String? authToken;
+
+const _tokenKey = 'auth_token';
+
+/// Oturumu cihazda saklar (null verilirse siler), böylece her açılışta şifre sorulmaz.
+Future<void> saveSession(String? token) async {
+  authToken = token;
+  try {
+    final p = await SharedPreferences.getInstance();
+    token == null ? await p.remove(_tokenKey) : await p.setString(_tokenKey, token);
+  } catch (_) {}
+}
+
+/// Kayıtlı oturum hâlâ geçerliyse true. Sunucu oturumu reddederse kaydı siler;
+/// sunucuya ulaşılamazsa kaydı korur ama giriş ekranına yönlendirir.
+Future<bool> restoreSession() async {
+  String? token;
+  try {
+    token = (await SharedPreferences.getInstance()).getString(_tokenKey);
+  } catch (_) {}
+  if (token == null) return false;
+  authToken = token;
+  try {
+    final res = await http
+        .get(Uri.parse('$baseUrl/api/me'), headers: authHeaders())
+        .timeout(const Duration(seconds: 70));
+    if (res.statusCode == 200) return true;
+    if (res.statusCode == 401 || res.statusCode == 403) await saveSession(null);
+  } catch (_) {}
+  authToken = null;
+  return false;
+}
 
 Map<String, String> authHeaders() => {
       'Content-Type': 'application/json',
@@ -245,7 +277,7 @@ class _LoginPageState extends State<LoginPage> {
         body: jsonEncode({'email': _email.text.trim(), 'password': _password.text}),
       );
       if (res.statusCode == 200) {
-        authToken = jsonDecode(res.body)['token'];
+        await saveSession(jsonDecode(res.body)['token'] as String);
         if (!mounted) return;
         Navigator.pushReplacement(
             context, MaterialPageRoute(builder: (_) => const MainShell()));
@@ -607,7 +639,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _logout() {
-    authToken = null;
+    saveSession(null);
     accentColor.value = kDefaultAccent;
     myStickers.value = <Map<String, dynamic>>[];
     Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
