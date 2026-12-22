@@ -35,11 +35,21 @@ jobs:
           flutter pub get
           flutter build web --release --base-href /zaino/app/
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build Android APK
+        working-directory: app
+        run: flutter build apk --release
+
       - name: Assemble site
         run: |
           mkdir -p _site/app
           cp -r docs/. _site/
           cp -r app/build/web/. _site/app/
+          cp app/build/app/outputs/flutter-apk/app-release.apk _site/zaino.apk
 
       - uses: actions/upload-pages-artifact@v3
         with:
