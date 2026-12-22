@@ -38,20 +38,59 @@ Future<void> main() async {
 /// Açık / koyu / sistem teması (Profil sekmesinden değişir).
 final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
 
+// Zaino paleti (tasarim/DEVIR.md). Kullanıcının vurgu rengi ve açık/koyu tema seçimi korunur;
+// zemin, kart ve ana düğme renkleri bu sabitlerden gelir. Küre kendi sabit renkleriyle çizilir.
+const kSpaceNavy = Color(0xFF060B20); // koyu zemin
+const kInk = Color(0xFF0C1535); // metin, mercan üstündeki yazı
+const kNavy = Color(0xFF1B2C63); // ana renk
+const kCardNavy = Color(0xFF141D40); // koyu zemindeki kartlar
+const kCoral = Color(0xFFFF8066); // ana düğme, küçük vurgular
+const kDeepCoral = Color(0xFFC63D26); // açık zeminde vurgu yazısı
+const kIce = Color(0xFFD9E4FF); // sayfa başlıkları, bilgi kartları
+const kPaper = Color(0xFFF6F7FB); // açık zemin
+
 ThemeData _buildTheme(Brightness brightness, Color seed) {
-  final cs = ColorScheme.fromSeed(
-    seedColor: seed,
-    brightness: brightness,
+  final dark = brightness == Brightness.dark;
+  final cs = ColorScheme.fromSeed(seedColor: seed, brightness: brightness).copyWith(
+    secondary: kCoral,
+    onSecondary: kInk,
+    surface: dark ? kSpaceNavy : kPaper,
+    onSurface: dark ? Colors.white : kInk,
+    surfaceContainerLowest: dark ? const Color(0xFF0A1128) : Colors.white,
+    surfaceContainerLow: dark ? const Color(0xFF0F1734) : Colors.white,
+    surfaceContainer: dark ? kCardNavy : const Color(0xFFEEF1F8),
+    surfaceContainerHigh: dark ? const Color(0xFF1A2550) : const Color(0xFFE6EAF4),
+    surfaceContainerHighest: dark ? const Color(0xFF223061) : const Color(0xFFDDE3F0),
+  );
+  final coralButton = ButtonStyle(
+    backgroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.disabled) ? cs.onSurface.withValues(alpha: 0.12) : kCoral),
+    foregroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.disabled) ? cs.onSurface.withValues(alpha: 0.38) : kInk),
+    textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
+    shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
   );
   return ThemeData(
     useMaterial3: true,
     colorScheme: cs,
-    appBarTheme: const AppBarTheme(centerTitle: false),
+    scaffoldBackgroundColor: cs.surface,
+    appBarTheme: AppBarTheme(centerTitle: false, backgroundColor: cs.surface, surfaceTintColor: Colors.transparent),
     cardTheme: CardThemeData(
       elevation: 0,
-      color: cs.surfaceContainerHighest.withValues(alpha: 0.55),
+      color: dark ? kCardNavy : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
+    filledButtonTheme: FilledButtonThemeData(style: coralButton),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: kCoral,
+      foregroundColor: kInk,
+      extendedTextStyle: TextStyle(fontWeight: FontWeight.w700),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: dark ? kSpaceNavy : Colors.white,
+      surfaceTintColor: Colors.transparent,
+    ),
+    dialogTheme: DialogThemeData(backgroundColor: dark ? kCardNavy : Colors.white),
     inputDecorationTheme: InputDecorationTheme(
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
     ),
@@ -1175,10 +1214,10 @@ class _TripDetailPageState extends State<TripDetailPage> {
                       Text(
                           t('${d['dayNumber']}. Gün', 'Day ${d['dayNumber']}') +
                               (parseDay(d['date']) == null ? '' : ' · ${dayLabel(parseDay(d['date'])!)}'),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
-                              color: Colors.teal)),
+                              color: Theme.of(context).colorScheme.primary)),
                       const SizedBox(height: 6),
                       if ((d['stops'] as List<dynamic>? ?? []).isEmpty)
                         Padding(
