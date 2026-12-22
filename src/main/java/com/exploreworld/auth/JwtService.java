@@ -6,18 +6,22 @@ import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 
 @Service
 public class JwtService {
 
     private final JwtEncoder encoder;
+    private final Duration ttl;
 
-    public JwtService(JwtEncoder encoder) {
+    /** ttl: oturumun ne kadar geçerli kalacağı (varsayılan 30 gün), böylece her açılışta şifre sorulmaz. */
+    public JwtService(JwtEncoder encoder, @Value("${app.jwt.ttl:P30D}") Duration ttl) {
         this.encoder = encoder;
+        this.ttl = ttl;
     }
 
     public String generateToken(User user) {
@@ -26,7 +30,7 @@ public class JwtService {
                 .subject(String.valueOf(user.getId()))
                 .claim("email", user.getEmail())
                 .issuedAt(now)
-                .expiresAt(now.plus(1, ChronoUnit.HOURS))
+                .expiresAt(now.plus(ttl))
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

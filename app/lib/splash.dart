@@ -14,6 +14,10 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateMixin {
   late final AnimationController _fade;
 
+  /// Kayıtlı oturum açılışta kontrol edilmeye başlar; düğmeye basılınca sonucu beklenir.
+  late final Future<bool> _session;
+  bool _waiting = false;
+
   @override
   void initState() {
     super.initState();
@@ -21,13 +25,18 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
     // Ücretsiz sunucu uyuyorsa açılış animasyonu sırasında uyandırmaya başla;
     // kullanıcı giriş yapana kadar çoğu zaman hazır olur. Sonucu önemsiz.
     http.get(Uri.parse('$baseUrl/actuator/health')).ignore();
+    _session = restoreSession();
   }
 
-  /// Açılış artık kendiliğinden geçmez; kullanıcı "Keşfetmeye başla" ile ilerler.
-  void _start() {
+  /// Açılış kendiliğinden geçmez; kullanıcı "Keşfetmeye başla" ile ilerler.
+  /// Oturum hâlâ geçerliyse şifre sorulmadan doğrudan uygulamaya girilir.
+  Future<void> _start() async {
+    setState(() => _waiting = true);
+    final loggedIn = await _session;
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 600),
-      pageBuilder: (_, __, ___) => const LoginPage(),
+      pageBuilder: (_, __, ___) => loggedIn ? const MainShell() : const LoginPage(),
       transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
     ));
   }
@@ -70,12 +79,16 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
                   child: FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.white,
+                      disabledBackgroundColor: Colors.white,
                       foregroundColor: const Color(0xFF0C1535),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
                       textStyle: const TextStyle(fontFamily: kBodyFont, fontSize: 16, fontWeight: FontWeight.w700),
                     ),
-                    onPressed: _start,
-                    child: Text(t('Keşfetmeye başla', 'Start exploring')),
+                    onPressed: _waiting ? null : _start,
+                    child: _waiting
+                        ? const SizedBox(
+                            width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: kInk))
+                        : Text(t('Keşfetmeye başla', 'Start exploring')),
                   ),
                 ),
               ],
