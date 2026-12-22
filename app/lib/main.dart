@@ -106,9 +106,21 @@ ThemeData _buildTheme(Brightness brightness, Color seed) {
     textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
     shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
   );
+  // Metinler Figtree; büyük başlıklar ve sayfa başlıkları Bricolage Grotesque.
+  const display = TextStyle(fontFamily: kDisplayFont, fontWeight: FontWeight.w700, letterSpacing: -0.3);
   return ThemeData(
     useMaterial3: true,
     colorScheme: cs,
+    fontFamily: kBodyFont,
+    textTheme: const TextTheme(
+      displayLarge: display,
+      displayMedium: display,
+      displaySmall: display,
+      headlineLarge: display,
+      headlineMedium: display,
+      headlineSmall: display,
+      titleLarge: display,
+    ),
     scaffoldBackgroundColor: cs.surface,
     appBarTheme: AppBarTheme(centerTitle: false, backgroundColor: cs.surface, surfaceTintColor: Colors.transparent),
     cardTheme: CardThemeData(

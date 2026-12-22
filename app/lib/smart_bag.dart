@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'explore.dart' show kCountries;
 import 'l10n.dart';
-import 'main.dart' show baseUrl, authHeaders, kCardNavy, kCoral, kIce, kInk;
+import 'main.dart' show baseUrl, authHeaders, kDisplayFont, kCardNavy, kCoral, kIce, kInk;
 import 'names_en.dart';
 import 'packing_rules.dart';
 import 'trip_dates.dart';
@@ -274,7 +274,7 @@ class _SmartBagPageState extends State<SmartBagPage> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(t('${widget.country} çantam', 'My ${cn(widget.country)} bag'),
-                            style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, height: 1.1, color: ink)),
+                            style: TextStyle(fontFamily: kDisplayFont, fontSize: 36, fontWeight: FontWeight.w800, height: 1.1, color: ink, letterSpacing: -0.5)),
                         const SizedBox(height: 10),
                         Text(parts.join(', '), style: TextStyle(color: ink, fontSize: 15)),
                         const SizedBox(height: 4),

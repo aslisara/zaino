@@ -6,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'country_soul.dart';
 import 'l10n.dart';
-import 'main.dart' show baseUrl, authHeaders, kCoral, kInk, kSpaceNavy, kCardNavy;
+import 'main.dart' show baseUrl, authHeaders, kDisplayFont, kCoral, kInk, kSpaceNavy, kCardNavy;
 import 'names_en.dart';
 
 // ---------------- Günün yeri: "Bugün burada kaybol" ----------------
@@ -166,7 +166,7 @@ class _DailyPlacePageState extends State<DailyPlacePage> {
   Widget _h(String text) => Padding(
         padding: const EdgeInsets.fromLTRB(24, 32, 24, 12),
         child: Text(text,
-            style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15)),
+            style: const TextStyle(fontFamily: kDisplayFont, color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15)),
       );
 
   Widget _body(String text) => Padding(
@@ -234,7 +234,7 @@ class _DailyPlacePageState extends State<DailyPlacePage> {
                       style: const TextStyle(color: kCoral, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text('${p['name']}',
-                      style: const TextStyle(color: Colors.white, fontSize: 46, fontWeight: FontWeight.w800, height: 1.05)),
+                      style: const TextStyle(fontFamily: kDisplayFont, color: Colors.white, fontSize: 46, fontWeight: FontWeight.w800, height: 1.02, letterSpacing: -1)),
                   const SizedBox(height: 4),
                   Text(cn(country), style: const TextStyle(color: _soft)),
                 ]),
