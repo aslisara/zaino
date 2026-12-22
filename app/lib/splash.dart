@@ -13,7 +13,6 @@ class SplashPage extends StatefulWidget {
 
 class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateMixin {
   late final AnimationController _fade;
-  Timer? _timer;
 
   @override
   void initState() {
@@ -22,19 +21,19 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
     // Ücretsiz sunucu uyuyorsa açılış animasyonu sırasında uyandırmaya başla;
     // kullanıcı giriş yapana kadar çoğu zaman hazır olur. Sonucu önemsiz.
     http.get(Uri.parse('$baseUrl/actuator/health')).ignore();
-    _timer = Timer(const Duration(milliseconds: 3200), () {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 600),
-        pageBuilder: (_, __, ___) => const LoginPage(),
-        transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
-      ));
-    });
+  }
+
+  /// Açılış artık kendiliğinden geçmez; kullanıcı "Keşfetmeye başla" ile ilerler.
+  void _start() {
+    Navigator.of(context).pushReplacement(PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 600),
+      pageBuilder: (_, __, ___) => const LoginPage(),
+      transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+    ));
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
     _fade.dispose();
     super.dispose();
   }
@@ -43,14 +42,14 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF060B20),
-      body: Center(
+      body: SafeArea(
         child: FadeTransition(
           opacity: _fade,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
+                const Spacer(),
                 const MiniGlobe(size: 240, seconds: 8),
                 const SizedBox(height: 36),
                 const Text('zaino',
@@ -59,6 +58,21 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
                 Text(t('Kaybolmaya değer yerler var', 'Some places are worth getting lost in'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Color(0xFFD9E4FF), fontSize: 22, fontWeight: FontWeight.w600, height: 1.25)),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFF0C1535),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                    onPressed: _start,
+                    child: Text(t('Keşfetmeye başla', 'Start exploring')),
+                  ),
+                ),
               ],
             ),
           ),
