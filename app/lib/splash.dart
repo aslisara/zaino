@@ -58,21 +58,25 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
             child: Column(
               children: [
-                const Spacer(),
-                const MiniGlobe(size: 240, seconds: 8),
-                const SizedBox(height: 36),
+                // Küre üstteki boşluğun ortasında durur; kısa ekranda küçülür.
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (_, box) => Center(
+                      child: MiniGlobe(size: (box.maxHeight * 0.72).clamp(0.0, 300.0), seconds: 8),
+                    ),
+                  ),
+                ),
                 const ZainoWordmark(size: 76),
-                const SizedBox(height: 40),
+                const SizedBox(height: 16),
                 Text(t('Kaybolmaya değer yerler var.', 'Some places are worth getting lost in.'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                         fontFamily: kBodyFont,
                         color: Color(0xFFD9E4FF),
-                        fontSize: 20,
+                        fontSize: 18,
                         fontWeight: FontWeight.w500,
-                        height: 1.3,
-                        letterSpacing: 0.2)),
-                const Spacer(),
+                        height: 1.3)),
+                const SizedBox(height: 36),
                 SizedBox(
                   width: double.infinity,
                   height: 56,

@@ -66,8 +66,13 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # "zaino" adı ve giriş başlığı Newsreader (48 punto için kesilmiş, ağırlık 450).
   # Başlıklar Bricolage Grotesque, metinler Figtree (SIL Open Font License, assets/fonts/OFL-*.txt).
   fonts:
+    - family: Newsreader
+      fonts:
+        - asset: assets/fonts/Newsreader-Medium.ttf
+          weight: 500
     - family: BricolageGrotesque
       fonts:
         - asset: assets/fonts/BricolageGrotesque-Bold.ttf

@@ -79,7 +79,10 @@ const kSpaceNavy = Color(0xFF060B20); // koyu zemin
 const String kDisplayFont = 'BricolageGrotesque';
 const String kBodyFont = 'Figtree';
 
-/// "zaino" yazısı: sıkı harf aralığıyla kalın Bricolage.
+/// Giriş ekranlarının yazısı: "zaino" adı ve büyük başlık.
+const String kBrandFont = 'Newsreader';
+
+/// "zaino" yazısı: ince, tırnaklı Newsreader.
 class ZainoWordmark extends StatelessWidget {
   final double size;
   const ZainoWordmark({super.key, required this.size});
@@ -88,11 +91,11 @@ class ZainoWordmark extends StatelessWidget {
   Widget build(BuildContext context) => Text(
         'zaino',
         style: TextStyle(
-          fontFamily: kDisplayFont,
-          fontWeight: FontWeight.w800,
+          fontFamily: kBrandFont,
+          fontWeight: FontWeight.w500,
           fontSize: size,
           height: 1,
-          letterSpacing: -size * 0.045,
+          letterSpacing: -size * 0.01,
           color: Colors.white,
         ),
       );
@@ -355,12 +358,12 @@ class _LoginPageState extends State<LoginPage> {
                           const SizedBox(height: 14),
                           Text(t('Kaybolmaya hazır mısın?', 'Ready to get lost?'),
                               style: const TextStyle(
-                                  fontFamily: kDisplayFont,
+                                  fontFamily: kBrandFont,
                                   color: Colors.white,
-                                  fontSize: 42,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.04,
-                                  letterSpacing: -1.2)),
+                                  fontSize: 46,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.06,
+                                  letterSpacing: -0.4)),
                           const SizedBox(height: 20),
                           if (_register) ...[
                             TextField(
