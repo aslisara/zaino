@@ -5,9 +5,10 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'country_tone.dart';
 import 'l10n.dart';
 import 'smart_bag.dart';
-import 'main.dart' show baseUrl, authHeaders, kDisplayFont, kCardNavy, kCoral, kDeepCoral, kIce, kInk, kNavy, kSpaceNavy;
+import 'main.dart' show baseUrl, authHeaders, kBrandFont, kDisplayFont, kCardNavy, kCoral, kDeepCoral, kIce, kInk, kNavy, kSpaceNavy;
 
 // ---------------- Ülkenin Ruhu ----------------
 // İçerik veritabanından okunur (AI kullanılmaz). Ülke ISO koduyla tanınır,
@@ -30,6 +31,25 @@ Future<void> loadSoulCountries() async {
   } catch (_) {
     // Sunucu uyuyor olabilir; bir sonraki açılışta tekrar denenir.
   }
+}
+
+final Map<String, Future<String?>> _taglines = {};
+
+/// Ülkeyi anlatan tek cümle, uygulama dilinde. Alınamazsa null; bir sonraki açılışta yeniden istenir.
+Future<String?> countryTagline(String code) {
+  final key = '$code-${appLang.value}';
+  return _taglines[key] ??= () async {
+    try {
+      final res = await http.get(Uri.parse('$baseUrl/api/countries/$code?lang=${appLang.value}'), headers: authHeaders());
+      if (res.statusCode == 200) {
+        return (jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>)['tagline'] as String?;
+      }
+    } catch (_) {
+      // Sunucu uyuyor olabilir; kart cümlesiz görünür.
+    }
+    _taglines.remove(key);
+    return null;
+  }();
 }
 
 FlutterTts? _tts;
@@ -160,6 +180,7 @@ class _CountrySoulPageState extends State<CountrySoulPage> {
       );
     }
     final p = _Palette(context);
+    final tone = toneForCode(widget.code);
     final name = '${c['name']}';
     final speech = '${c['speechLang'] ?? 'it-IT'}';
     final concept = c['concept'] as Map<String, dynamic>?;
@@ -177,17 +198,21 @@ class _CountrySoulPageState extends State<CountrySoulPage> {
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Kapak: tepeler, güneş ve ülke adı.
+          // Kapak: ülkenin rengi ve deseni; rengi seçilmemiş ülkede tepeler ve güneş.
           SizedBox(
             height: 300,
             child: Stack(children: [
-              const Positioned.fill(child: CustomPaint(painter: _HillsPainter())),
+              Positioned.fill(child: CustomPaint(painter: tone == null ? const _HillsPainter() : TonePainter(tone, textBelow: true))),
               Positioned(left: 24, right: 24, bottom: 22, child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: _display(52, Colors.white)),
+                  Text(name,
+                      style: tone == null
+                          ? _display(52, Colors.white)
+                          : const TextStyle(
+                              fontFamily: kBrandFont, fontWeight: FontWeight.w500, fontSize: 52, height: 1.1, color: Colors.white)),
                   const SizedBox(height: 6),
-                  Text('${c['tagline'] ?? ''}', style: const TextStyle(color: Color(0xFFD9E4FF), fontSize: 16)),
+                  Text('${c['tagline'] ?? ''}', style: TextStyle(color: tone == null ? const Color(0xFFD9E4FF) : Colors.white, fontSize: 16)),
                 ],
               )),
               SafeArea(child: _backButton(context)),
@@ -375,7 +400,7 @@ class HistoryPage extends StatelessWidget {
     return Scaffold(
       body: ListView(padding: EdgeInsets.zero, children: [
         Container(
-          color: kNavy,
+          color: toneForCode(content['code'])?.color ?? kNavy,
           padding: const EdgeInsets.fromLTRB(16, 0, 24, 28),
           child: SafeArea(
             bottom: false,
@@ -496,7 +521,7 @@ class TurkeyPage extends StatelessWidget {
     return Scaffold(
       body: ListView(padding: EdgeInsets.zero, children: [
         Container(
-          color: kNavy,
+          color: toneForCode(content['code'])?.color ?? kNavy,
           padding: const EdgeInsets.fromLTRB(16, 0, 24, 28),
           child: SafeArea(
             bottom: false,

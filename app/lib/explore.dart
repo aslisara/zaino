@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'country_soul.dart';
+import 'country_tone.dart';
 import 'daily_place.dart';
 import 'l10n.dart';
-import 'main.dart' show AiGuidePage, baseUrl, authHeaders;
+import 'main.dart' show AiGuidePage, baseUrl, authHeaders, kBodyFont;
 import 'names_en.dart';
 import 'stickers.dart';
 import 'world_data.dart';
@@ -235,6 +236,11 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
   String _query = '';
   double _zoom = 1;
   double _zoom0 = 1;
+  bool _handZoom = false; // yakınlığı kullanıcı seçti
+  bool _flyMoves = false; // süzülme sürüyor, kullanıcı küreye dokunmadı
+  double _spread = 1; // rengin seçili ülkeye yayılma oranı
+  Color _skyCenter = _GlobePainter.spaceCenter; // seçili ülkenin rengine yavaşça döner
+  Color _skyEdge = _GlobePainter.spaceEdge;
   final Map<String, List<String>> _extra = {}; // ülke -> yapay zekâdan gelen ek şehirler
   String? _loadingMore;
   String? _moreError;
@@ -314,11 +320,16 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
   }
 
   void _select(Country c) {
+    final again = identical(c, _selected);
     _auto = false;
     setState(() => _selected = c);
     _fly?.dispose();
+    _flyMoves = true;
     final fromLon = _lon0;
     final fromLat = _lat0;
+    final fromZoom = _zoom;
+    // Küçük ülkeye biraz yaklaşılır ki rengi seçilsin; kullanıcının yakınlığı bozulmaz.
+    final toZoom = _handZoom ? math.max(fromZoom, _zoomFor(c)) : _zoomFor(c);
     var dLon = c.lon - fromLon;
     while (dLon > 180) {
       dLon -= 360;
@@ -327,17 +338,62 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
       dLon += 360;
     }
     final dLat = c.lat.clamp(-60.0, 60.0) - fromLat;
-    final ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
-    final curve = CurvedAnimation(parent: ctrl, curve: Curves.easeInOut);
-    ctrl.addListener(() {
+    final fromCenter = _skyCenter;
+    final fromEdge = _skyEdge;
+    final tone = kCountryTones[c.name];
+    final toCenter = tone?.skyCenter ?? _GlobePainter.spaceCenter;
+    final toEdge = tone?.skyEdge ?? _GlobePainter.spaceEdge;
+
+    // Uzak ülkeye daha uzun sürer; yolun ortasında küre biraz geri çekilir.
+    final far = (math.sqrt(dLon * dLon + dLat * dLat) / 120).clamp(0.0, 1.0);
+    final still = MediaQuery.of(context).disableAnimations;
+    final ctrl = AnimationController(
+        vsync: this, duration: still ? Duration.zero : Duration(milliseconds: 1100 + (900 * far).round()));
+    final glide = CurvedAnimation(parent: ctrl, curve: const Interval(0, 0.75, curve: Curves.easeInOutCubic));
+    // Renk, küre ülkeye yaklaşırken yayılmaya başlar.
+    final spread = CurvedAnimation(parent: ctrl, curve: const Interval(0.45, 1, curve: Curves.easeInOut));
+    void step() {
       if (!mounted) return;
       setState(() {
-        _lon0 = _wrap(fromLon + dLon * curve.value);
-        _lat0 = fromLat + dLat * curve.value;
+        if (_flyMoves) {
+          _lon0 = _wrap(fromLon + dLon * glide.value);
+          _lat0 = fromLat + dLat * glide.value;
+          _zoom = (fromZoom + (toZoom - fromZoom) * glide.value) * (1 - 0.22 * far * math.sin(math.pi * glide.value));
+        }
+        _spread = again ? 1 : spread.value;
+        _skyCenter = Color.lerp(fromCenter, toCenter, spread.value)!;
+        _skyEdge = Color.lerp(fromEdge, toEdge, spread.value)!;
       });
-    });
+    }
+
+    _spread = again ? 1 : 0;
+    ctrl.addListener(step);
     _fly = ctrl;
     ctrl.forward();
+  }
+
+  /// Ülkenin ana karasını seçilir büyüklükte gösteren yakınlık. Üst sınır, kürenin
+  /// kenarında ülkenin rengindeki gökyüzünü görünür bırakır.
+  double _zoomFor(Country c) {
+    final ring = _mainRing(countryShape(c.name));
+    if (ring == null) return 1.6;
+    var south = 90.0, north = -90.0, west = 180.0, east = -180.0;
+    for (var i = 0; i < ring.length; i += 2) {
+      south = math.min(south, ring[i]);
+      north = math.max(north, ring[i]);
+      west = math.min(west, ring[i + 1]);
+      east = math.max(east, ring[i + 1]);
+    }
+    final width = (east - west) * math.cos((south + north) / 2 * math.pi / 180);
+    return (40 / math.max(north - south, width)).clamp(1.0, 1.6);
+  }
+
+  /// Kullanıcı küreyi tutunca süzülme bırakılır, renk yayılmaya devam eder.
+  void _stopGlide() {
+    _auto = false;
+    if (!_flyMoves) return;
+    _flyMoves = false;
+    _zoom = _zoom.clamp(1.0, 6.0);
   }
 
   String _extractText(dynamic json) {
@@ -465,6 +521,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final sel = _selected;
+    final tone = sel == null ? null : kCountryTones[sel.name];
     final shown = kCountries
         .where((c) =>
             _query.isEmpty ||
@@ -486,7 +543,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
           ),
         ],
       ),
-      body: Column(
+      body: LayoutBuilder(builder: (context, body) => Column(
         children: [
           Expanded(
             child: Stack(children: [
@@ -497,8 +554,9 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                 return Listener(
                   onPointerSignal: (e) {
                     if (e is PointerScrollEvent) {
-                      _auto = false;
+                      _stopGlide();
                       setState(() {
+                        _handZoom = true;
                         _zoom = (_zoom - e.scrollDelta.dy * 0.002).clamp(1.0, 6.0);
                       });
                     }
@@ -506,11 +564,12 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                   child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onScaleStart: (_) {
-                    _auto = false;
+                    _stopGlide();
                     _zoom0 = _zoom;
                   },
                   onScaleUpdate: (d) {
                     setState(() {
+                      if (d.scale != 1) _handZoom = true;
                       _zoom = (_zoom0 * d.scale).clamp(1.0, 6.0);
                       final k = 0.45 / _zoom;
                       _lon0 = _wrap(_lon0 - d.focalPointDelta.dx * k);
@@ -529,7 +588,11 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                       shape: _shapeFor(sel),
                       visited: _visited,
                       marker: cs.tertiary,
-                      markerSel: cs.error,
+                      markerSel: tone?.color ?? cs.error,
+                      tone: tone,
+                      spread: _spread,
+                      skyCenter: _skyCenter,
+                      skyEdge: _skyEdge,
                     ),
                   ),
                   ),
@@ -552,23 +615,48 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
               ),
             )
           else
-            Card(
+            AnimatedSize(
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeInOut,
+              alignment: Alignment.topCenter,
+              child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 500),
+              child: Card(
+              key: ValueKey(sel.name),
               margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              clipBehavior: Clip.antiAlias,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(context).size.height * 0.32,
+                  // Klavye açıkken de arama alanına yer kalsın.
+                  maxHeight: math.max(
+                      120,
+                      math.min(MediaQuery.of(context).size.height * (tone == null ? 0.32 : 0.40), body.maxHeight - 160)),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                 Flexible(
                 child: SingleChildScrollView(
+                  key: ValueKey(sel.name),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (tone != null)
+                    ValueListenableBuilder<Map<String, String>>(
+                      valueListenable: soulCountries,
+                      builder: (_, soul, _) => CountryToneHeader(
+                        tone: tone,
+                        name: cn(sel.name),
+                        tagline: soul[sel.name] == null ? null : countryTagline(soul[sel.name]!),
+                      ),
+                    ),
+                  Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(cn(sel.name), style: Theme.of(context).textTheme.titleLarge),
-                      const SizedBox(height: 6),
+                      if (tone == null) ...[
+                        Text(cn(sel.name), style: Theme.of(context).textTheme.titleLarge),
+                        const SizedBox(height: 6),
+                      ],
                       Text(t('Şehir seç, rehberin açılsın:', 'Pick a city to open your guide:'),
                           style: Theme.of(context).textTheme.bodySmall),
                       const SizedBox(height: 8),
@@ -674,6 +762,8 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                       ),
                     ],
                   ),
+                  ),
+                  ]),
                 ),
                 ),
                 // Ülkenin Ruhu: içeriği hazır ülkelerde kartın dibine sabit; şehirler üstünde kayar.
@@ -688,6 +778,9 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                         width: double.infinity,
                         height: 48,
                         child: FilledButton(
+                          style: tone == null
+                              ? null
+                              : FilledButton.styleFrom(backgroundColor: tone.color, foregroundColor: Colors.white),
                           onPressed: () => Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -702,6 +795,8 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                   ],
                 ),
               ),
+            ),
+            ),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
@@ -734,7 +829,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
           ),
           const SizedBox(height: 10),
         ],
-      ),
+      )),
     );
   }
 }
@@ -783,6 +878,15 @@ class _GlobeProjector {
 }
 
 // ---------------- GERÇEK HARİTA VERİSİ ----------------
+/// Ülkenin en büyük parçası (uzak adalar sayılmaz).
+List<double>? _mainRing(List<List<double>>? rings) {
+  List<double>? best;
+  for (final r in rings ?? const <List<double>>[]) {
+    if (best == null || r.length > best.length) best = r;
+  }
+  return best;
+}
+
 final Map<String, List<List<double>>?> _shapeCacheAll = {};
 
 /// Ülkenin sınır şekli (küçük ada ülkelerinde yoktur). Sticker silüetleri de bunu kullanır.
@@ -842,6 +946,14 @@ class _GlobePainter extends CustomPainter {
   final bool background;
   final bool showMarkers;
 
+  /// Seçili ülkenin kendi rengi; yoksa ülke sarıya boyanır.
+  final CountryTone? tone;
+
+  /// 0: ülke boyanmamış, 1: renk sınırlarına kadar yayılmış.
+  final double spread;
+  final Color skyCenter;
+  final Color skyEdge;
+
   _GlobePainter({
     required this.lon0,
     required this.lat0,
@@ -853,7 +965,14 @@ class _GlobePainter extends CustomPainter {
     required this.markerSel,
     this.background = true,
     this.showMarkers = true,
+    this.tone,
+    this.spread = 1,
+    this.skyCenter = spaceCenter,
+    this.skyEdge = spaceEdge,
   });
+
+  static const spaceCenter = Color(0xFF14264D);
+  static const spaceEdge = Color(0xFF070D20);
 
   static const _oceanLight = Color(0xFF3F8FD8);
   static const _oceanMid = Color(0xFF1F5FB0);
@@ -874,8 +993,8 @@ class _GlobePainter extends CustomPainter {
       canvas.drawRect(
         full,
         Paint()
-          ..shader = const RadialGradient(
-            colors: [Color(0xFF14264D), Color(0xFF070D20)],
+          ..shader = RadialGradient(
+            colors: [skyCenter, skyEdge],
           ).createShader(full),
       );
       // sabit yıldızlar
@@ -978,18 +1097,28 @@ class _GlobePainter extends CustomPainter {
 
     // seçili ülkeyi renklendir
     if (shape != null) {
-      final fill = Paint()..color = const Color(0xFFFFB300).withValues(alpha: 0.78);
+      final fill = Paint()..color = tone?.color ?? const Color(0xFFFFB300).withValues(alpha: 0.78);
       final edge = Paint()
         ..color = Colors.white
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6
         ..strokeJoin = StrokeJoin.round;
+      final path = Path();
       for (final ring in shape!) {
-        final path = _clipRing(proj, ring);
-        if (path == null) continue;
-        canvas.drawPath(path, fill);
-        canvas.drawPath(path, edge);
+        final part = _clipRing(proj, ring);
+        if (part != null) path.addPath(part, Offset.zero);
       }
+      // Renk ülkenin işaretinden sınırlarına doğru yayılır.
+      canvas.save();
+      if (spread < 1) {
+        final from = proj.project(selected!.lat, selected!.lon).offset;
+        final b = path.getBounds();
+        final reach = [b.topLeft, b.topRight, b.bottomLeft, b.bottomRight].map((q) => (q - from).distance).reduce(math.max);
+        canvas.clipPath(Path()..addOval(Rect.fromCircle(center: from, radius: reach * spread)));
+      }
+      canvas.drawPath(path, fill);
+      canvas.drawPath(path, edge);
+      canvas.restore();
     }
 
     // ışık: sol üstte parlama, kenarlarda karartma
@@ -1026,25 +1155,35 @@ class _GlobePainter extends CustomPainter {
 
     // ülke işaretleri
     final showAllLabels = zoom >= 2.4;
-    for (final country in (showMarkers ? kCountries : const <Country>[])) {
+    // Seçili ülke en son çizilir, adı komşu noktaların altında kalmaz.
+    for (final country in [
+      if (showMarkers) ...kCountries.where((c) => !identical(c, selected)),
+      if (showMarkers && selected != null) selected!,
+    ]) {
       final p = proj.project(country.lat, country.lon);
       if (p.z <= 0.05) continue;
       final isSel = identical(country, selected);
-      final scale = (0.6 + 0.4 * p.z) * (0.85 + 0.15 * zoom);
-      if (isSel) {
+      final scale = (0.6 + 0.4 * p.z) * (0.85 + 0.15 * zoom) * (tone != null && !isSel ? 0.6 : 1);
+      // Seçili ülkenin şekli görünüyorsa nokta onu örtmez, adı şeklin üstünde durur.
+      final main = isSel && shape != null ? _clipRing(proj, _mainRing(shape)!)?.getBounds() : null;
+      final showsShape = main != null && main.longestSide >= 9;
+      if (isSel && !showsShape) {
         canvas.drawCircle(p.offset, 15 * scale, Paint()..color = markerSel.withValues(alpha: 0.25));
       }
-      canvas.drawCircle(p.offset, (isSel ? 8.5 : 5.2) * scale, Paint()..color = Colors.white);
-      canvas.drawCircle(
-        p.offset,
-        (isSel ? 6.0 : 3.5) * scale,
-        Paint()..color = isSel ? markerSel : marker,
-      );
+      if (!showsShape) {
+        canvas.drawCircle(p.offset, (isSel ? 8.5 : 5.2) * scale, Paint()..color = Colors.white);
+        canvas.drawCircle(
+          p.offset,
+          (isSel ? 6.0 : 3.5) * scale,
+          Paint()..color = isSel ? markerSel : marker,
+        );
+      }
       if (isSel || (showAllLabels && p.z > 0.25)) {
         final tp = TextPainter(
           text: TextSpan(
             text: country.name,
             style: TextStyle(
+              fontFamily: kBodyFont,
               color: Colors.white,
               fontSize: isSel ? 13.5 : 10.5,
               fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
@@ -1053,7 +1192,9 @@ class _GlobePainter extends CustomPainter {
           ),
           textDirection: TextDirection.ltr,
         )..layout();
-        final pos = p.offset + Offset(-tp.width / 2, isSel ? -28 : -18);
+        final pos = showsShape
+            ? Offset(p.offset.dx - tp.width / 2, main.top - tp.height - 8)
+            : p.offset + Offset(-tp.width / 2, isSel ? -28 : -18);
         if (isSel) {
           final pill = RRect.fromRectAndRadius(
             Rect.fromLTWH(pos.dx - 8, pos.dy - 3, tp.width + 16, tp.height + 6),
@@ -1175,7 +1316,7 @@ class _GlobePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GlobePainter old) =>
-      old.lon0 != lon0 || old.lat0 != lat0 || old.zoom != zoom || old.selected != selected || !identical(old.shape, shape) || !identical(old.visited, visited);
+      old.lon0 != lon0 || old.lat0 != lat0 || old.zoom != zoom || old.selected != selected || old.skyCenter != skyCenter || old.skyEdge != skyEdge || old.spread != spread || !identical(old.shape, shape) || !identical(old.visited, visited);
 }
 
 // ---------------- KÜÇÜK DÖNEN KÜRE (giriş ekranı için) ----------------
