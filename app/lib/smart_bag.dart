@@ -243,9 +243,9 @@ class _SmartBagPageState extends State<SmartBagPage> {
         : widget.start == null
             ? t('Gezine tarih eklersen liste mevsime göre ayarlanır.', 'Add a date to your trip and the list follows the season.')
             : !_forecastTried
-                ? t('Hava tahmini alınıyor...', 'Getting the forecast...')
+                ? t('Gökyüzüne bakıyorum...', 'Checking the sky...')
                 : inForecastWindow(widget.start!, widget.days ?? 1)
-                    ? t('Hava tahmini alınamadı, liste mevsime göre.', 'Could not get the forecast; the list follows the season.')
+                    ? t('Hava tahminine ulaşılamadı, listeni mevsime göre hazırladım.', 'The forecast is unavailable, so your list follows the season.')
                     : t('Hava tahmini, geziye 16 gün kala listeye eklenir.', 'The forecast is used once the trip is 16 days away.');
 
     return Scaffold(

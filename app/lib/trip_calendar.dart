@@ -102,7 +102,7 @@ class _TripCalendarPageState extends State<TripCalendarPage> {
           if (upcoming.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-              child: Text(t('Tarihli yaklaşan gezin yok.', 'No upcoming dated trips.')),
+              child: Text(t('Şimdilik tarihi belli bir gezin yok.', 'No dated trips ahead for now.')),
             ),
           for (final d in upcoming) _tripTile(d),
           if (_undated > 0)
