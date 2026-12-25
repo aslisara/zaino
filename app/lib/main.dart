@@ -10,6 +10,7 @@ import 'city_photos.dart';
 import 'explore.dart';
 import 'l10n.dart';
 import 'names_en.dart';
+import 'notes.dart';
 import 'profile_edit.dart';
 import 'smart_bag.dart';
 import 'stickers.dart';
@@ -245,7 +246,7 @@ class _LoginPageState extends State<LoginPage> {
         if (m is String && m.isNotEmpty) return m;
       }
     } catch (_) {}
-    return '$fallback (${res.statusCode})';
+    return fallback;
   }
 
   Future<void> _submit() async {
@@ -270,7 +271,7 @@ class _LoginPageState extends State<LoginPage> {
           }),
         );
         if (r.statusCode != 200 && r.statusCode != 201) {
-          setState(() => _error = _errorFrom(r, t('Kayıt başarısız', 'Sign-up failed')));
+          setState(() => _error = _errorFrom(r, t('Kaydın tamamlanamadı. Biraz sonra tekrar dene.', 'Your sign-up could not be completed. Try again in a moment.')));
           return;
         }
       }
@@ -285,10 +286,10 @@ class _LoginPageState extends State<LoginPage> {
         Navigator.pushReplacement(
             context, MaterialPageRoute(builder: (_) => const MainShell()));
       } else {
-        setState(() => _error = _errorFrom(res, t('Giriş başarısız', 'Login failed')));
+        setState(() => _error = _errorFrom(res, t('Giriş yapılamadı. Biraz sonra tekrar dene.', 'Could not log you in. Try again in a moment.')));
       }
     } catch (e) {
-      setState(() => _error = t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+      setState(() => _error = t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
     } finally {
       _slowTimer?.cancel();
       if (mounted) {
@@ -413,7 +414,7 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                               onPressed: _loading ? null : _submit,
                               child: Text(_loading
-                                  ? t('Bekleyin...', 'Please wait...')
+                                  ? t('Kapıyı açıyorum...', 'Opening the door...')
                                   : (_register ? t('Kayıt ol', 'Sign up') : t('Giriş yap', 'Log in'))),
                             ),
                           ),
@@ -421,8 +422,8 @@ class _LoginPageState extends State<LoginPage> {
                             const SizedBox(height: 12),
                             Center(
                               child: Text(
-                                t('Sunucu uyanıyor, bir dakika sürebilir.',
-                                    'The server is waking up, this can take a minute.'),
+                                t('Zaino uyanıyor, bir dakika sürebilir.',
+                                    'Zaino is waking up, this can take a minute.'),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(color: _label),
                               ),
@@ -586,7 +587,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 if (ctx.mounted) Navigator.pop(ctx, true);
                 return;
               }
-              String msg = t('Şifre değiştirilemedi (${res.statusCode})', 'Could not change the password (${res.statusCode})');
+              String msg = t('Şifren değiştirilemedi. Biraz sonra tekrar dene.', 'Your password could not be changed. Try again in a moment.');
               try {
                 final m = (jsonDecode(utf8.decode(res.bodyBytes)) as Map)['message'];
                 if (res.statusCode == 400 && m is String && m.contains('Mevcut')) {
@@ -597,7 +598,7 @@ class _ProfilePageState extends State<ProfilePage> {
               } catch (_) {}
               setD(() => error = msg);
             } catch (_) {
-              setD(() => error = t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+              setD(() => error = t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
             } finally {
               if (ctx.mounted) setD(() => saving = false);
             }
@@ -682,11 +683,11 @@ class _ProfilePageState extends State<ProfilePage> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(t('Hesap silinemedi (${res.statusCode})', 'Could not delete the account (${res.statusCode})'))));
+          content: Text(t('Hesabın silinemedi. Biraz sonra tekrar dene.', 'Your account could not be deleted. Try again in a moment.'))));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(t('Hesap silinemedi, bağlantını kontrol et.', 'Could not delete the account, check your connection.'))));
+          content: Text(t('Hesabın silinemedi. Bağlantını kontrol edip tekrar dene.', 'Your account could not be deleted. Check your connection and try again.'))));
     }
   }
 
@@ -851,14 +852,14 @@ class _HomePageState extends State<HomePage> {
         if (!mounted) return;
         setState(() {
           _loading = false;
-          _error = t('Liste alınamadı (${res.statusCode})', 'Could not load the list (${res.statusCode})');
+          _error = t('Listen açılamadı. Biraz sonra tekrar dene.', 'Your list could not be opened. Try again in a moment.');
         });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = t('Sunucuya ulaşılamadı', 'Could not reach the server');
+        _error = t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.');
       });
     }
   }
@@ -926,9 +927,9 @@ class _HomePageState extends State<HomePage> {
         label: Text(t('Yeni gezi', 'New trip')),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? WaitingNote(t('Bavulunu hazırlıyorum...', 'Packing your bag...'))
           : _error != null && _trips.isEmpty
-              ? Center(child: Text(_error!))
+              ? ErrorNote(_error!, onRetry: _load)
               : RefreshIndicator(
                   onRefresh: _load,
                   child: _trips.isEmpty
@@ -936,9 +937,9 @@ class _HomePageState extends State<HomePage> {
                           const SizedBox(height: 120),
                           Icon(Icons.luggage_outlined, size: 64, color: cs.outline),
                           const SizedBox(height: 12),
-                          Center(child: Text(t('Henüz gezin yok.', 'No trips yet.'))),
+                          Center(child: Text(t('Henüz bir gezin yok. Nereye gitsek?', 'No trips yet. Where shall we go?'))),
                           const SizedBox(height: 4),
-                          Center(child: Text(t('Aşağıdaki "Yeni gezi" düğmesiyle başla.', 'Start with the "New trip" button below.'))),
+                          Center(child: Text(t('İlk gezini aşağıdaki "Yeni gezi" ile kur.', 'Plan your first one with "New trip" below.'))),
                         ])
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -999,7 +1000,7 @@ class _CreateTripPageState extends State<CreateTripPage> {
         _country.text.trim().isEmpty ||
         days < 1 ||
         days > 30) {
-      setState(() => _error = t('Tüm alanları doldur (gün 1-30).', 'Fill in all fields (days 1-30).'));
+      setState(() => _error = t('Başlığı, şehri ve ülkeyi yaz. Gün sayısı 1 ile 30 arasında olsun.', 'Enter a title, a city and a country. Days must be between 1 and 30.'));
       return;
     }
     setState(() {
@@ -1031,10 +1032,10 @@ class _CreateTripPageState extends State<CreateTripPage> {
           'endDate': body['endDate'],
         });
       } else {
-        setState(() => _error = t('Kaydedilemedi (${res.statusCode})', 'Could not save (${res.statusCode})'));
+        setState(() => _error = t('Kaydedilemedi. Biraz sonra tekrar dene.', 'Could not save. Try again in a moment.'));
       }
     } catch (e) {
-      setState(() => _error = t('Hata: $e', 'Error: $e'));
+      setState(() => _error = t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1138,11 +1139,11 @@ class _TripDetailPageState extends State<TripDetailPage> {
         });
       } else {
         if (!mounted) return;
-        setState(() => _error = t('Yüklenemedi (${res.statusCode})', 'Could not load (${res.statusCode})'));
+        setState(() => _error = t('Gezin açılamadı. Biraz sonra tekrar dene.', 'Your trip could not be opened. Try again in a moment.'));
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+      setState(() => _error = t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
     }
   }
 
@@ -1157,10 +1158,10 @@ class _TripDetailPageState extends State<TripDetailPage> {
         if (!mounted) return;
         setState(() => _trip = jsonDecode(utf8.decode(res.bodyBytes)));
       } else {
-        _msg(t('Tarih kaydedilemedi (${res.statusCode})', 'Could not save the date (${res.statusCode})'));
+        _msg(t('Tarih kaydedilemedi. Biraz sonra tekrar dene.', 'Could not save the date. Try again in a moment.'));
       }
     } catch (e) {
-      _msg(t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+      _msg(t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
     }
   }
 
@@ -1177,7 +1178,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
         margin: const EdgeInsets.only(bottom: 16),
         child: ListTile(
           leading: Icon(Icons.event_outlined, color: cs.primary),
-          title: Text(t('Bu gezinin tarihi yok', 'This trip has no date')),
+          title: Text(t('Ne zaman yola çıkıyorsun?', 'When are you setting off?')),
           subtitle: Text(t('Tarih seçersen takvimde görünür ve telefon takvimine ekleyebilirsin.',
               'Pick a date to see it in the calendar and add it to your phone calendar.')),
           trailing: FilledButton.tonal(onPressed: _pickStart, child: Text(t('Tarih seç', 'Pick date'))),
@@ -1271,10 +1272,10 @@ class _TripDetailPageState extends State<TripDetailPage> {
         }),
       );
       if (res.statusCode != 200 && res.statusCode != 201) {
-        _msg(t('Eklenemedi (${res.statusCode})', 'Could not add (${res.statusCode})'));
+        _msg(t('Eklenemedi. Biraz sonra tekrar dene.', 'Could not add it. Try again in a moment.'));
       }
     } catch (e) {
-      _msg(t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+      _msg(t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
     }
     await _load();
   }
@@ -1288,10 +1289,10 @@ class _TripDetailPageState extends State<TripDetailPage> {
         body: jsonEncode({'dayNumber': dayNumber, 'position': position}),
       );
       if (res.statusCode != 200 && res.statusCode != 204) {
-        _msg(t('Taşınamadı (${res.statusCode})', 'Could not move (${res.statusCode})'));
+        _msg(t('Taşınamadı. Biraz sonra tekrar dene.', 'Could not move it. Try again in a moment.'));
       }
     } catch (e) {
-      _msg(t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+      _msg(t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
     }
     await _load();
   }
@@ -1303,10 +1304,10 @@ class _TripDetailPageState extends State<TripDetailPage> {
         headers: authHeaders(),
       );
       if (res.statusCode != 200 && res.statusCode != 204) {
-        _msg(t('Silinemedi (${res.statusCode})', 'Could not delete (${res.statusCode})'));
+        _msg(t('Silinemedi. Biraz sonra tekrar dene.', 'Could not delete it. Try again in a moment.'));
       }
     } catch (e) {
-      _msg(t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+      _msg(t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
     }
     await _load();
   }
@@ -1345,9 +1346,9 @@ class _TripDetailPageState extends State<TripDetailPage> {
         ],
       ),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? ErrorNote(_error!, onRetry: _load)
           : _trip == null
-              ? const Center(child: CircularProgressIndicator())
+              ? WaitingNote(t('Gezini açıyorum...', 'Opening your trip...'))
               : ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
@@ -1364,7 +1365,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                       if ((d['stops'] as List<dynamic>? ?? []).isEmpty)
                         Padding(
                           padding: EdgeInsets.only(bottom: 8),
-                          child: Text(t('Henüz durak yok', 'No stops yet')),
+                          child: Text(t('Bu gün henüz boş', 'This day is still open')),
                         ),
                       ..._stopCards(d),
                       Align(
@@ -1531,7 +1532,7 @@ class _AiGuidePageState extends State<AiGuidePage> {
     final city = _city.text.trim();
     final country = _country.text.trim();
     if (city.isEmpty || country.isEmpty) {
-      setState(() => _error = t('Şehir ve ülke yaz.', 'Enter a city and a country.'));
+      setState(() => _error = t('Nereye gidiyoruz? Şehri ve ülkeyi yaz.', 'Where to? Enter a city and a country.'));
       return;
     }
     setState(() {
@@ -1559,10 +1560,10 @@ class _AiGuidePageState extends State<AiGuidePage> {
       } else {
         setState(() => _error = res.statusCode == 429
             ? aiLimitText()
-            : t('Rehber alınamadı (${res.statusCode})', 'Could not get the guide (${res.statusCode})'));
+            : t('Rehberin hazırlanamadı. Biraz sonra tekrar dene.', 'Your guide could not be prepared. Try again in a moment.'));
       }
     } catch (e) {
-      setState(() => _error = t('Rehber alınamadı. Backend açık mı? ($e)', 'Could not get the guide. Is the backend running? ($e)'));
+      setState(() => _error = t('Rehberin hazırlanamadı. Bağlantını kontrol edip tekrar dene.', 'Your guide could not be prepared. Check your connection and try again.'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -1584,7 +1585,7 @@ class _AiGuidePageState extends State<AiGuidePage> {
         if (res.statusCode == 200 || res.statusCode == 204) {
           setState(() => _favIds.remove(key));
         } else {
-          _msg(t('Kaldırılamadı (${res.statusCode})', 'Could not remove (${res.statusCode})'));
+          _msg(t('Kaldırılamadı. Biraz sonra tekrar dene.', 'Could not remove it. Try again in a moment.'));
         }
       } else {
         final res = await http.post(
@@ -1601,11 +1602,11 @@ class _AiGuidePageState extends State<AiGuidePage> {
           final body = jsonDecode(utf8.decode(res.bodyBytes));
           setState(() => _favIds[key] = body['id']);
         } else {
-          _msg(t('Favoriye eklenemedi (${res.statusCode})', 'Could not add to favorites (${res.statusCode})'));
+          _msg(t('Favorilerine eklenemedi. Biraz sonra tekrar dene.', 'Could not add it to your favorites. Try again in a moment.'));
         }
       }
     } catch (e) {
-      _msg(t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+      _msg(t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
     }
   }
 
@@ -1617,16 +1618,16 @@ class _AiGuidePageState extends State<AiGuidePage> {
         headers: authHeaders(),
       );
       if (res.statusCode != 200) {
-        _msg(t('Geziler alınamadı (${res.statusCode})', 'Could not load trips (${res.statusCode})'));
+        _msg(t('Gezilerin açılamadı. Biraz sonra tekrar dene.', 'Your trips could not be opened. Try again in a moment.'));
         return;
       }
       trips = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
     } catch (e) {
-      _msg(t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+      _msg(t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
       return;
     }
     if (trips.isEmpty) {
-      _msg(t('Önce Seyahatlerim ekranından bir gezi oluştur.', 'First create a trip from the My trips screen.'));
+      _msg(t('Önce bir gezi kuralım: Seyahatlerim ekranından ekleyebilirsin.', 'You need a trip first. Add one from My trips.'));
       return;
     }
     if (!mounted) return;
@@ -1674,10 +1675,10 @@ class _AiGuidePageState extends State<AiGuidePage> {
       if (res.statusCode == 200 || res.statusCode == 201) {
         _msg(t('"$name" ${trip['title']} gezisinin $day. gününe eklendi.', '"$name" added to day $day of ${trip['title']}.'));
       } else {
-        _msg(t('Eklenemedi (${res.statusCode})', 'Could not add (${res.statusCode})'));
+        _msg(t('Eklenemedi. Biraz sonra tekrar dene.', 'Could not add it. Try again in a moment.'));
       }
     } catch (e) {
-      _msg(t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+      _msg(t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
     }
   }
 
@@ -1712,7 +1713,7 @@ class _AiGuidePageState extends State<AiGuidePage> {
           child: FilledButton.icon(
             onPressed: _loading ? null : _generate,
             icon: const Icon(Icons.auto_awesome),
-            label: Text(_loading ? t('Rehber hazırlanıyor...', 'Preparing guide...') : t('Rehber oluştur', 'Create guide')),
+            label: Text(_loading ? t('Rehberini yazıyorum...', 'Writing your guide...') : t('Rehber oluştur', 'Create guide')),
           ),
         ),
       ],
@@ -1969,14 +1970,14 @@ class _FavoritesPageState extends State<FavoritesPage> {
         if (!mounted) return;
         setState(() {
           _loading = false;
-          _error = t('Liste alınamadı (${res.statusCode})', 'Could not load the list (${res.statusCode})');
+          _error = t('Listen açılamadı. Biraz sonra tekrar dene.', 'Your list could not be opened. Try again in a moment.');
         });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = t('Sunucuya ulaşılamadı', 'Could not reach the server');
+        _error = t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.');
       });
     }
   }
@@ -2002,9 +2003,9 @@ class _FavoritesPageState extends State<FavoritesPage> {
         actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _load)],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? WaitingNote(t('Sevdiklerini topluyorum...', 'Gathering your favorites...'))
           : _error != null
-              ? Center(child: Text(_error!))
+              ? ErrorNote(_error!, onRetry: _load)
               : Column(
                   children: [
                     SingleChildScrollView(
@@ -2032,7 +2033,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                     ),
                     Expanded(
                       child: shown.isEmpty
-                          ? Center(child: Text(t('Henüz favori yok.', 'No favorites yet.')))
+                          ? Center(child: Text(t('Sevdiğin yerler burada birikecek.', 'The places you love will gather here.')))
                           : ListView.builder(
                               itemCount: shown.length,
                               itemBuilder: (context, i) {

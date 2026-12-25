@@ -24,7 +24,7 @@ String buildTripText(Map<String, dynamic> trip) {
     }
   }
   b.writeln();
-  b.write(t('Explore World ile hazırlandı 🌍', 'Made with Explore World 🌍'));
+  b.write(t('Zaino ile hazırlandı', 'Made with Zaino'));
   return b.toString();
 }
 
