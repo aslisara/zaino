@@ -23,10 +23,13 @@ public class TripController {
 
     private final TripService service;
     private final CalendarTokenService calendarTokens;
+    private final TripShareService shares;
 
-    public TripController(TripService service, CalendarTokenService calendarTokens) {
+    public TripController(TripService service, CalendarTokenService calendarTokens,
+                          TripShareService shares) {
         this.service = service;
         this.calendarTokens = calendarTokens;
+        this.shares = shares;
     }
 
     @PostMapping
@@ -72,6 +75,18 @@ public class TripController {
                 .buildAndExpand(token.value())
                 .toUriString();
         return new CalendarLinkResponse(url, token.expiresAt());
+    }
+
+    /** Geziyi linkle paylaşıma açar; zaten açıksa aynı link kalır. */
+    @PostMapping("/{id}/share")
+    public TripResponse share(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return shares.open(userId(jwt), id);
+    }
+
+    /** Paylaşımı kapatır; gönderilmiş link bir daha açılmaz. */
+    @DeleteMapping("/{id}/share")
+    public TripResponse unshare(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return shares.close(userId(jwt), id);
     }
 
     @PostMapping("/{id}/stops")

@@ -33,7 +33,8 @@ jobs:
         working-directory: app
         run: |
           flutter pub get
-          flutter build web --release --base-href /zaino/app/
+          # --no-web-resources-cdn: çizim motoru da siteden insin ki uygulama internetsiz açılabilsin
+          flutter build web --release --no-web-resources-cdn --base-href /zaino/app/
 
       - uses: actions/setup-java@v4
         with:

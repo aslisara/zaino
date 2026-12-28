@@ -1,0 +1,63 @@
+@font-face{font-family:Newsreader;font-weight:500;font-display:swap;src:url(newsreader.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:400;font-display:swap;src:url(figtree-400.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(figtree-600.woff2) format("woff2")}
+:root{color-scheme:light;--gece:#060b20;--lacivert:#1b2c63;--buz:#d9e4ff;--mercan:#ff8066;--murekkep:#0c1535;--soluk:#4a5578;--cizgi:#dde1ec}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--murekkep);font:400 17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:500;margin:0;letter-spacing:-.015em;text-wrap:balance;overflow-wrap:anywhere}
+a{color:inherit}
+a:focus-visible,button:focus-visible{outline:3px solid var(--mercan);outline-offset:3px;border-radius:8px}
+
+header{position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;background:var(--gece);color:#fff;overflow:hidden}
+header.kisa{min-height:66vh;min-height:66svh}
+.metin{position:relative;z-index:1;width:100%;max-width:1160px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) 24px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px}
+.logo img{border-radius:9px}
+.kimden{margin:34px 0 10px;color:var(--buz)}
+h1{font-size:clamp(38px,5.4vw,68px);line-height:1.04;max-width:11em}
+h1.uzun{font-size:clamp(30px,3.8vw,48px);line-height:1.1;max-width:14em}
+.ozet{margin:18px 0 0;color:var(--buz)}
+.gorsel{position:relative;flex:1;min-height:440px}
+.gorsel>*{position:absolute;inset:0;width:100%;height:100%}
+.gorsel img{object-fit:cover;-webkit-mask-image:linear-gradient(transparent,#000 32%);mask-image:linear-gradient(transparent,#000 32%);animation:belir .8s both}
+.gorsel .kaynak{inset:auto 24px max(12px,env(safe-area-inset-bottom)) auto;width:auto;height:auto;font-size:13px;text-shadow:0 1px 4px #000}
+@keyframes belir{from{opacity:0}}
+
+main{max-width:1160px;margin:auto;padding:0 24px}
+.gun{padding:52px 0;border-bottom:1px solid var(--cizgi)}
+.gun:last-child{border:0}
+.gun h2,footer h2{font-size:36px;line-height:1.1}
+.gun time{display:block;color:var(--soluk);margin-top:4px}
+.gok{margin-top:22px;background:var(--gece);border-radius:22px;overflow:hidden}
+.gok svg{display:block;width:100%;height:auto}
+.bos{color:var(--soluk);margin:16px 0 0}
+ol{list-style:none;margin:14px 0 0;padding:0}
+li a{display:grid;grid-template-columns:34px 1fr 24px;gap:14px;padding:16px 0;text-decoration:none;align-items:start}
+li+li{border-top:1px solid var(--cizgi)}
+li b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--mercan);font-weight:600;font-size:16px}
+li strong{display:block;font-weight:600;font-size:18px;line-height:1.35;padding-top:4px;overflow-wrap:anywhere}
+li span{color:var(--soluk);overflow-wrap:anywhere}
+li svg{margin-top:6px;stroke:var(--soluk)}
+
+footer{background:var(--lacivert);color:#fff;padding:60px 24px max(60px,env(safe-area-inset-bottom));text-align:center}
+footer p{color:var(--buz);margin:12px auto 26px;max-width:30em}
+.dugme{display:inline-block;border:0;background:var(--mercan);color:var(--murekkep);font:600 17px/1.5 Figtree,system-ui,sans-serif;padding:14px 28px;border-radius:99px;text-decoration:none;cursor:pointer}
+header .dugme{margin-top:22px}
+
+@media(min-width:820px){
+  header{display:block;min-height:680px}
+  header.kisa{min-height:520px}
+  .metin{padding-inline:32px;padding-bottom:60px}
+  .kimden{margin-top:120px}
+  h1{max-width:7em}
+  h1.uzun{max-width:10.5em}
+  .gorsel{position:absolute;inset:0}
+  .gorsel img{left:auto;right:0;width:72%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 46%);mask-image:linear-gradient(90deg,transparent,#000 46%)}
+  main{padding:20px 32px}
+  .gun{padding:64px 0}
+  .gun.haritali{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;column-gap:56px}
+  .haritali .gok{grid-row:1/3;margin:0;align-self:center}
+  .gun h2{font-size:42px}
+}
+@media(prefers-reduced-motion:reduce){.gorsel img{animation:none}}
