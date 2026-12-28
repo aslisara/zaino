@@ -138,9 +138,9 @@ class _DailyPlacePageState extends State<DailyPlacePage> {
             builder: (_) => DailyPlacePage(place: jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>)));
         return;
       }
-      messenger.showSnackBar(SnackBar(content: Text(t('Açılamadı (${res.statusCode})', 'Could not open (${res.statusCode})'))));
+      messenger.showSnackBar(SnackBar(content: Text(t('Bu sayfa açılamadı. Biraz sonra tekrar dene.', 'This page could not be opened. Try again in a moment.'))));
     } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(t('Sunucuya ulaşılamadı', 'Could not reach the server'))));
+      messenger.showSnackBar(SnackBar(content: Text(t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'))));
     }
   }
 
@@ -156,10 +156,10 @@ class _DailyPlacePageState extends State<DailyPlacePage> {
         setState(() => _faved = true);
         messenger.showSnackBar(SnackBar(content: Text(t('Favorilerine eklendi', 'Added to your favorites'))));
       } else {
-        messenger.showSnackBar(SnackBar(content: Text(t('Eklenemedi (${res.statusCode})', 'Could not add (${res.statusCode})'))));
+        messenger.showSnackBar(SnackBar(content: Text(t('Eklenemedi. Biraz sonra tekrar dene.', 'Could not add it. Try again in a moment.'))));
       }
     } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(t('Sunucuya ulaşılamadı', 'Could not reach the server'))));
+      messenger.showSnackBar(SnackBar(content: Text(t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'))));
     }
   }
 
@@ -382,7 +382,7 @@ class _DailyPlacePageState extends State<DailyPlacePage> {
                     MaterialPageRoute(
                         builder: (_) => CountrySoulPage(code: soulCode, fallbackName: cn(country), fallbackNameTr: country)),
                   ),
-                  child: Text(t("${cn(country)}'yı keşfet", 'Explore ${cn(country)}')),
+                  child: Text(t('Bu ülkeyi keşfet', 'Explore ${cn(country)}')),
                 ),
               ),
             ),

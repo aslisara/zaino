@@ -165,7 +165,7 @@ class _TripMapPageState extends State<TripMapPage> {
     return Scaffold(
       appBar: AppBar(title: Text(t('Gezi haritası', 'Trip map'))),
       body: _pins.isEmpty
-          ? Center(child: Text(t('Bu gezide henüz durak yok.', 'This trip has no stops yet.')))
+          ? Center(child: Text(t('Bu gezinin haritası henüz boş. Durak ekledikçe burada belirecek.', 'This map is still empty. Stops will appear here as you add them.')))
           : Stack(
               children: [
                 FlutterMap(
@@ -272,7 +272,7 @@ class _TripMapPageState extends State<TripMapPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(t('Duraklar haritada aranıyor...', 'Looking up stops on the map...'),
+                            Text(t('Duraklarını haritada buluyorum...', 'Finding your stops on the map...'),
                                 style: tt.bodySmall),
                             const SizedBox(height: 6),
                             const LinearProgressIndicator(),
@@ -290,7 +290,7 @@ class _TripMapPageState extends State<TripMapPage> {
                       child: Padding(
                         padding: const EdgeInsets.all(10),
                         child: Text(
-                          t('$unlocated durak haritada bulunamadı.', '$unlocated stop(s) could not be located.'),
+                          t('$unlocated durağının yeri haritada bulunamadı.', '$unlocated of your stops could not be located.'),
                           style: tt.bodySmall,
                         ),
                       ),

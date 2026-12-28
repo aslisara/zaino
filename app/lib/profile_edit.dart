@@ -141,13 +141,13 @@ Future<Map<String, dynamic>?> showEditProfileDialog(
                       }
                       setS(() {
                         saving = false;
-                        error = t('Kaydedilemedi (${res.statusCode})',
-                            'Could not save (${res.statusCode})');
+                        error = t('Kaydedilemedi. Biraz sonra tekrar dene.',
+                            'Could not save. Try again in a moment.');
                       });
                     } catch (_) {
                       setS(() {
                         saving = false;
-                        error = t('Sunucuya ulaşılamadı', 'Could not reach the server');
+                        error = t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.');
                       });
                     }
                   },

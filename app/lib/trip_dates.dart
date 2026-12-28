@@ -74,7 +74,7 @@ Future<void> addTripToCalendar(BuildContext context, dynamic tripId) async {
       return;
     }
     if (res.statusCode != 200) {
-      msg(t('Takvim linki alınamadı (${res.statusCode})', 'Could not get the calendar link (${res.statusCode})'));
+      msg(t('Takvim bağlantısı alınamadı. Biraz sonra tekrar dene.', 'Could not get the calendar link. Try again in a moment.'));
       return;
     }
     final url = (jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>)['url'] as String;
@@ -86,6 +86,6 @@ Future<void> addTripToCalendar(BuildContext context, dynamic tripId) async {
           'Calendar file downloaded; open it to add the days to your calendar.'));
     }
   } catch (_) {
-    msg(t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+    msg(t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
   }
 }

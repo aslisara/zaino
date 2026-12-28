@@ -364,9 +364,13 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
         headers: authHeaders(),
         body: jsonEncode({'task': 'CITIES', 'country': cn(c.name), 'lang': appLang.value}),
       );
-      if (res.statusCode == 429) throw Exception(aiLimitText());
+      if (res.statusCode == 429) {
+        if (!mounted) return;
+        setState(() => _moreError = aiLimitText());
+        return;
+      }
       if (res.statusCode != 200) {
-        throw Exception(t('Sunucu ${res.statusCode} döndü', 'Server returned ${res.statusCode}'));
+        throw Exception('${res.statusCode}');
       }
       final text = _extractText(jsonDecode(utf8.decode(res.bodyBytes)));
       final known = c.cities.map((e) => cityn(e).toLowerCase()).toSet();
@@ -376,12 +380,12 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
           .where((e) => e.isNotEmpty && e.length < 40 && !known.contains(e.toLowerCase()))
           .toSet()
           .toList();
-      if (list.isEmpty) throw Exception(t('Şehir listesi boş geldi', 'The city list came back empty'));
+      if (list.isEmpty) throw Exception('empty');
       if (!mounted) return;
       setState(() => _extra[c.name] = list);
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
-      setState(() => _moreError = t('Daha fazla şehir alınamadı: $e', 'Could not get more cities: $e'));
+      setState(() => _moreError = t('Başka şehir bulunamadı. Biraz sonra tekrar dene.', 'Could not find more cities. Try again in a moment.'));
     } finally {
       if (mounted) setState(() => _loadingMore = null);
     }
@@ -413,7 +417,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
       setState(() => _culture[c.name] = Map<String, dynamic>.from(j));
     } catch (_) {
       if (!mounted) return;
-      setState(() => _cultureError = t('Öneri alınamadı, tekrar dene.', 'Could not get a suggestion, try again.'));
+      setState(() => _cultureError = t('Kitap ve şarkı bulunamadı. Tekrar dener misin?', 'Could not find a book and song. Would you try again?'));
     } finally {
       if (mounted) setState(() => _loadingCulture = null);
     }
@@ -592,7 +596,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                                     )
                                   : const Icon(Icons.add, size: 18),
                               label: Text(_loadingMore == sel.name
-                                  ? t('Yükleniyor...', 'Loading...')
+                                  ? t('Haritaya bakıyorum...', 'Checking the map...')
                                   : t('Daha fazla şehir', 'More cities')),
                               onPressed: _loadingMore != null ? null : () => _loadMore(sel),
                             ),
@@ -609,7 +613,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                             : FilledButton.icon(
                                 onPressed: () => showAddStickerDialog(context, initial: sel),
                                 icon: const Icon(Icons.add_reaction_outlined),
-                                label: Text(t('Gittim, sticker ekle', 'I have been here, add sticker')),
+                                label: Text(t('Buradaydım, sticker ekle', 'I was here, add sticker')),
                               ),
                       ),
                       const SizedBox(height: 8),
@@ -641,8 +645,8 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                                   )
                                 : const Icon(Icons.library_music_outlined),
                             label: Text(_loadingCulture == sel.name
-                                ? t('Hazırlanıyor...', 'Preparing...')
-                                : t('Kitap ve şarkı önerisi', 'Book and song suggestion')),
+                                ? t('Raflara bakıyorum...', 'Browsing the shelves...')
+                                : t('Bir kitap, bir şarkı öner', 'Suggest a book and a song')),
                           ),
                         ),
                       if (_cultureError != null)
@@ -658,7 +662,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                         controller: _cityInput,
                         decoration: InputDecoration(
                           isDense: true,
-                          labelText: t('Listede yok mu? Şehri kendin yaz', 'Not listed? Type the city yourself'),
+                          labelText: t('Aklında başka bir şehir mi var? Yaz', 'Another city in mind? Type it'),
                           suffixIcon: IconButton(
                             icon: const Icon(Icons.arrow_forward),
                             onPressed: () {

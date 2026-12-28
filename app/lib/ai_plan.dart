@@ -21,7 +21,7 @@ Map<String, dynamic> _parsePlan(String text) {
   final a = text.indexOf('{');
   final b = text.lastIndexOf('}');
   if (a < 0 || b <= a) {
-    throw Exception(t('Geçerli bir plan oluşturulamadı.', 'Could not create a valid plan.'));
+    throw Exception(t('Planın hazırlanamadı. Biraz sonra tekrar dene.', 'Your plan could not be prepared. Try again in a moment.'));
   }
   try {
     final j = jsonDecode(text.substring(a, b + 1));
@@ -48,7 +48,7 @@ Future<Map<String, dynamic>> _askPlan(String city, String country, int days, Str
       .timeout(const Duration(seconds: 90));
   if (res.statusCode == 429) throw Exception(aiLimitText());
   if (res.statusCode != 200) {
-    throw Exception(t('Plan oluşturulamadı (${res.statusCode}).', 'Could not create the plan (${res.statusCode}).'));
+    throw Exception(t('Planın hazırlanamadı. Biraz sonra tekrar dene.', 'Your plan could not be prepared. Try again in a moment.'));
   }
   return _parsePlan(_extractText(jsonDecode(utf8.decode(res.bodyBytes))));
 }
@@ -70,7 +70,7 @@ Future<dynamic> _createTrip(String city, String country, Map<String, dynamic> pl
     body: jsonEncode({'title': title, 'city': city, 'country': country, 'dayCount': dayCount}),
   );
   if (res.statusCode != 200 && res.statusCode != 201) {
-    throw Exception(t('Gezi oluşturulamadı (${res.statusCode}).', 'Could not create the trip (${res.statusCode}).'));
+    throw Exception(t('Gezin kaydedilemedi. Biraz sonra tekrar dene.', 'Your trip could not be saved. Try again in a moment.'));
   }
   final tripId = jsonDecode(utf8.decode(res.bodyBytes))['id'];
   for (var i = 0; i < dayCount; i++) {
@@ -162,8 +162,8 @@ Future<void> planTripWithAi(BuildContext context, String city, String country) a
             const CircularProgressIndicator(),
             const SizedBox(width: 20),
             Expanded(
-              child: Text(t('Plan hazırlanıyor... Yarım dakika sürebilir.',
-                  'Preparing your plan... This may take up to 30 seconds.')),
+              child: Text(t('Günlerini planlıyorum. Yarım dakika sürebilir.',
+                  'Planning your days. This may take half a minute.')),
             ),
           ],
         ),
@@ -180,7 +180,10 @@ Future<void> planTripWithAi(BuildContext context, String city, String country) a
     nav.pop();
     final msg = '$e'.replaceFirst('Exception: ', '');
     messenger.showSnackBar(SnackBar(content: Text(msg.contains('TimeoutException')
-        ? t('Yanıt çok gecikti, tekrar dene.', 'This took too long, please try again.')
-        : msg)));
+        ? t('Bu kez çok uzun sürdü. Tekrar dener misin?', 'That took too long. Would you try again?')
+        : '$e'.startsWith('Exception: ')
+            ? msg
+            : t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.",
+                'Could not reach Zaino. Check your connection and try again.'))));
   }
 }

@@ -58,11 +58,11 @@ Future<String?> addSticker(String country, {String? city, DateTime? date, String
       return null;
     }
     if (res.statusCode == 409) {
-      return t('Bu sticker zaten koleksiyonunda.', 'You already have this sticker.');
+      return t('Bu hatıra zaten koleksiyonunda.', 'This memory is already in your collection.');
     }
-    return t('Eklenemedi (${res.statusCode})', 'Could not add (${res.statusCode})');
+    return t('Eklenemedi. Biraz sonra tekrar dene.', 'Could not add it. Try again in a moment.');
   } catch (_) {
-    return t('Sunucuya ulaşılamadı', 'Could not reach the server');
+    return t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.');
   }
 }
 
@@ -76,9 +76,9 @@ Future<String?> removeSticker(dynamic id) async {
       await loadStickers();
       return null;
     }
-    return t('Silinemedi (${res.statusCode})', 'Could not delete (${res.statusCode})');
+    return t('Silinemedi. Biraz sonra tekrar dene.', 'Could not delete it. Try again in a moment.');
   } catch (_) {
-    return t('Sunucuya ulaşılamadı', 'Could not reach the server');
+    return t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.');
   }
 }
 
@@ -358,8 +358,8 @@ class StickerSummary extends StatelessWidget {
               const SizedBox(height: 14),
               if (stickers.isEmpty)
                 Text(
-                  t('Gittiğin yerlerin stickerlarını burada biriktir. Başlamak için dokun.',
-                      'Collect stickers of the places you have been. Tap to start.'),
+                  t('Gittiğin her yerden bir iz kalsın. Başlamak için dokun.',
+                      'Keep a little something from every place. Tap to start.'),
                   style: tt.bodySmall,
                 )
               else
@@ -453,8 +453,8 @@ class StickerAlbumPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  t('Henüz sticker yok. Gittiğin bir ülkeyi ekleyerek başla.',
-                      'No stickers yet. Start by adding a country you have visited.'),
+                  t('Henüz bir yer eklemedin, nereden başlasak? Gittiğin ilk ülkeyi ekle.',
+                      'Nothing here yet. Where shall we start? Add the first country you visited.'),
                   textAlign: TextAlign.center,
                 ),
               )
@@ -610,6 +610,6 @@ Future<void> showAddStickerDialog(BuildContext context, {Country? initial}) asyn
     note: noteText.isEmpty ? null : noteText,
   );
   messenger.showSnackBar(SnackBar(
-    content: Text(err ?? t('Sticker koleksiyonuna eklendi!', 'Added to your collection!')),
+    content: Text(err ?? t('Koleksiyonuna eklendi. Güzel bir hatıra daha.', 'Added to your collection. One more good memory.')),
   ));
 }

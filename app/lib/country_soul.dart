@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n.dart';
+import 'notes.dart';
 import 'smart_bag.dart';
 import 'main.dart' show baseUrl, authHeaders, kDisplayFont, kCardNavy, kCoral, kDeepCoral, kIce, kInk, kNavy, kSpaceNavy;
 
@@ -133,10 +134,10 @@ class _CountrySoulPageState extends State<CountrySoulPage> {
       if (res.statusCode == 200) {
         setState(() => _c = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
       } else {
-        setState(() => _error = t('İçerik alınamadı (${res.statusCode})', 'Could not load the content (${res.statusCode})'));
+        setState(() => _error = t('Bu sayfa açılamadı. Biraz sonra tekrar dene.', 'This page could not be opened. Try again in a moment.'));
       }
     } catch (_) {
-      if (mounted) setState(() => _error = t('Sunucuya ulaşılamadı', 'Could not reach the server'));
+      if (mounted) setState(() => _error = t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
     }
   }
 
@@ -148,15 +149,9 @@ class _CountrySoulPageState extends State<CountrySoulPage> {
     if (c == null) {
       return Scaffold(
         appBar: AppBar(title: Text(widget.fallbackName)),
-        body: Center(
-          child: _error == null
-              ? const CircularProgressIndicator()
-              : Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(_error!),
-                  const SizedBox(height: 12),
-                  FilledButton(onPressed: _load, child: Text(t('Tekrar dene', 'Try again'))),
-                ]),
-        ),
+        body: _error == null
+            ? WaitingNote(t('Hikâyesini getiriyorum...', 'Bringing you its story...'))
+            : ErrorNote(_error!, onRetry: _load),
       );
     }
     final p = _Palette(context);
@@ -212,7 +207,7 @@ class _CountrySoulPageState extends State<CountrySoulPage> {
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (moments.isNotEmpty) ...[
-                Text(t("$name'yı kuran ${moments.length} an", '${moments.length} moments that made $name'),
+                Text(t('${moments.length} anda $name', '${moments.length} moments that made $name'),
                     style: _display(26, p.ink)),
                 const SizedBox(height: 14),
                 for (final m in moments)
