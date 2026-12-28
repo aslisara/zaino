@@ -4,10 +4,10 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/** startDate, endDate ve her günün date alanı gezinin tarihi yoksa null döner. */
+/** shareCode gezi paylaşılmıyorsa null döner. startDate, endDate ve her günün date alanı gezinin tarihi yoksa null döner. */
 public record TripResponse(Long id, String title, String city, String country,
                            OffsetDateTime createdAt, LocalDate startDate, LocalDate endDate,
-                           List<Day> days) {
+                           String shareCode, List<Day> days) {
 
     public record Day(int dayNumber, LocalDate date, List<Stop> stops) {}
 
@@ -21,6 +21,6 @@ public record TripResponse(Long id, String title, String city, String country,
                         .toList()))
                 .toList();
         return new TripResponse(t.getId(), t.getTitle(), t.getCity(), t.getCountry(),
-                t.getCreatedAt(), t.getStartDate(), t.getEndDate(), days);
+                t.getCreatedAt(), t.getStartDate(), t.getEndDate(), t.getShareCode(), days);
     }
 }

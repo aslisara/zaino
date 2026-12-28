@@ -16,7 +16,9 @@ An AI-powered travel guide: spin a 3D globe, pick any of 196 countries, get an A
 - City photos (Wikipedia / Wikimedia Commons) and a 5-day weather forecast (Open-Meteo)
 - AI trip planner: pick a city, days and interests, get a day-by-day plan saved as a trip
 - Trip map (OpenStreetMap): stops numbered and colored per day, route lines, day filter
-- Share a trip via WhatsApp, e-mail or clipboard
+- Share a trip with a link: a public page (`docs/gezi`, on GitHub Pages) with a city photo or the globe and the day-by-day plan. No account needed to open it, and the owner can turn the link off
+- Trips open without a connection: the last seen plans are kept on the device, and a small service worker keeps the web app itself available
+- "Today" screen during a trip: the next stop, directions, and a check mark for visited stops
 - Trip calendar: optional start date per trip, a month view with all dated trips, dates on every day of the plan, and "Add to phone calendar" (exports the trip as an `.ics` file that Google Calendar, Apple Calendar and Outlook can import)
 - Book and song recommendation for every country
 - Sticker collection: collect a sticker (country silhouette) for each place you visited; visited countries light up on the globe; progress stats
@@ -72,6 +74,8 @@ Backend packages: `auth`, `user`, `profile`, `trip`, `favorite`, `sticker`, `ai`
 | PUT | `/api/trips/{id}/start-date` | Set or clear the start date (`null` clears) |
 | POST | `/api/trips/{id}/calendar-link` | Short-lived link to the trip's `.ics` file |
 | GET | `/api/calendar/{token}.ics` | Download the calendar file (public, authorized by the signed token) |
+| POST / DELETE | `/api/trips/{id}/share` | Turn the share link on (idempotent) / off |
+| GET | `/api/shared/{code}` | Read a shared trip (public, 128-bit random code) |
 | POST | `/api/trips/{id}/stops` | Add a stop |
 | PUT / DELETE | `/api/trips/{id}/stops/{stopId}` | Move (`/move`) / delete a stop |
 | GET / POST / DELETE | `/api/favorites` | Favorite places, foods, cities |
@@ -110,7 +114,7 @@ On the Android emulator the app reaches the backend at `http://10.0.2.2:8080`.
 ./mvnw test
 ```
 
-80 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, trip dates and the iCalendar export (escaping, line folding, all-day dates), calendar link tokens (expired, tampered and wrong-purpose tokens), stickers (duplicate detection, ownership checks), profile updates, password change, country content (grouping, language fallback, hiding unreviewed content), account deletion, the daily AI usage limit, backend-built AI prompts and PII masking. `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
+93 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, trip dates and the iCalendar export (escaping, line folding, all-day dates), calendar link tokens (expired, tampered and wrong-purpose tokens), stickers (duplicate detection, ownership checks), profile updates, password change, country content (grouping, language fallback, hiding unreviewed content), account deletion, the daily AI usage limit, backend-built AI prompts and PII masking. `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
 
 ## Roadmap
 
