@@ -5,13 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'ai_plan.dart';
 import 'city_photos.dart';
 import 'explore.dart';
 import 'l10n.dart';
 import 'names_en.dart';
 import 'notes.dart';
+import 'password_reset.dart';
 import 'profile_edit.dart';
+import 'session_client.dart';
 import 'smart_bag.dart';
 import 'stickers.dart';
 import 'today.dart';
@@ -71,12 +74,38 @@ Map<String, String> authHeaders() => {
       if (authToken != null) 'Authorization': 'Bearer $authToken',
     };
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final theme = await loadPrefs();
-  themeMode.value = ThemeMode.values.firstWhere((m) => m.name == theme, orElse: () => ThemeMode.system);
-  runApp(const ExploreApp());
+/// Bütün http istekleri [SessionClient] üzerinden geçsin diye uygulama bu bölgede başlar.
+Future<void> main() => http.runWithClient(() async {
+      WidgetsFlutterBinding.ensureInitialized();
+      final theme = await loadPrefs();
+      themeMode.value = ThemeMode.values.firstWhere((m) => m.name == theme, orElse: () => ThemeMode.system);
+      runApp(const ExploreApp());
+    }, () => SessionClient(isCurrentSession: _usesCurrentSession, onExpired: () => endSession(expired: true)));
+
+/// Açılıştaki oturum denetimi (GET /api/me) sayılmaz: onu restoreSession kendisi yorumlar.
+bool _usesCurrentSession(http.BaseRequest r) =>
+    authToken != null &&
+    r.url.toString().startsWith(baseUrl) &&
+    r.headers['Authorization'] == 'Bearer $authToken' &&
+    !(r.method == 'GET' && r.url.path == '/api/me');
+
+final navigatorKey = GlobalKey<NavigatorState>();
+
+/// Oturumu kapatır ve giriş ekranını açar. [expired]: kullanıcı değil sunucu kapattı.
+void endSession({bool expired = false}) {
+  saveSession(null);
+  accentColor.value = kDefaultAccent;
+  myStickers.value = <Map<String, dynamic>>[];
+  navigatorKey.currentState?.pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => LoginPage(expired: expired)),
+    (route) => false,
+  );
 }
+
+/// Gizlilik politikası (docs/privacy.html); mağazalar uygulamanın içinde de bağlantı ister.
+Future<void> openPrivacyPolicy() => launchUrl(
+    Uri.parse('https://aslisara.github.io/zaino/privacy.html${appLang.value == 'en' ? '#en' : ''}'),
+    mode: LaunchMode.externalApplication);
 
 /// Açık / koyu / sistem teması (Profil sekmesinden değişir).
 final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
@@ -205,6 +234,7 @@ class ExploreApp extends StatelessWidget {
           valueListenable: appLang,
           builder: (_, lang, __) => MaterialApp(
             title: 'Zaino',
+            navigatorKey: navigatorKey,
             debugShowCheckedModeBanner: false,
             theme: _buildTheme(Brightness.light, seed),
             darkTheme: _buildTheme(Brightness.dark, seed),
@@ -222,8 +252,36 @@ class ExploreApp extends StatelessWidget {
 }
 
 // ---------------- GİRİŞ / KAYIT ----------------
+const kLoginLabel = Color(0xFFB4BDD3);
+const kLoginError = Color(0xFFFFB4A8);
+
+/// Giriş ekranlarının koyu zemindeki alanı.
+InputDecoration loginField(String label) => InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: kLoginLabel),
+      floatingLabelStyle: const TextStyle(color: kLoginLabel),
+      border: InputBorder.none,
+      enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF6F7B99))),
+      disabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF6F7B99))),
+      focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Colors.white, width: 1.5)),
+      filled: false,
+      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+    );
+
+/// Giriş ekranlarının beyaz ana düğmesi.
+ButtonStyle loginButton() => FilledButton.styleFrom(
+      backgroundColor: Colors.white,
+      foregroundColor: kSpaceNavy,
+      disabledBackgroundColor: Colors.white70,
+      disabledForegroundColor: kSpaceNavy,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      textStyle: const TextStyle(fontFamily: kBodyFont, fontSize: 16, fontWeight: FontWeight.w700),
+    );
+
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  /// Oturumu sunucu kapattıysa nedenini söyler.
+  final bool expired;
+  const LoginPage({super.key, this.expired = false});
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
@@ -311,20 +369,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   // Giriş ekranı kullanıcının temasından bağımsız olarak hep koyudur (tasarim/ekranlar/02-giris.png).
-  static const _bg = Color(0xFF060B20);
-  static const _label = Color(0xFFB4BDD3);
-  static const _line = Color(0xFF6F7B99);
-
-  InputDecoration _field(String label) => InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(color: _label),
-        floatingLabelStyle: const TextStyle(color: _label),
-        border: InputBorder.none,
-        enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: _line)),
-        focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Colors.white, width: 1.5)),
-        filled: false,
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-      );
+  static const _bg = kSpaceNavy;
 
   @override
   Widget build(BuildContext context) {
@@ -375,13 +420,18 @@ class _LoginPageState extends State<LoginPage> {
                                   height: 1.06,
                                   letterSpacing: -0.4)),
                           const SizedBox(height: 20),
+                          if (widget.expired) ...[
+                            Text(t('Oturumun kapandı. Tekrar giriş yap.', 'Your session has ended. Please log in again.'),
+                                style: const TextStyle(color: kLoginLabel, fontSize: 15)),
+                            const SizedBox(height: 12),
+                          ],
                           if (_register) ...[
                             TextField(
                               controller: _name,
                               style: input,
                               cursorColor: Colors.white,
                               textInputAction: TextInputAction.next,
-                              decoration: _field(t('Adın', 'Your name')),
+                              decoration: loginField(t('Adın', 'Your name')),
                             ),
                             const SizedBox(height: 8),
                           ],
@@ -392,7 +442,7 @@ class _LoginPageState extends State<LoginPage> {
                             keyboardType: TextInputType.emailAddress,
                             autofillHints: const [AutofillHints.email],
                             textInputAction: TextInputAction.next,
-                            decoration: _field(t('E-posta', 'Email')),
+                            decoration: loginField(t('E-posta', 'Email')),
                           ),
                           const SizedBox(height: 8),
                           TextField(
@@ -402,25 +452,18 @@ class _LoginPageState extends State<LoginPage> {
                             obscureText: true,
                             autofillHints: const [AutofillHints.password],
                             onSubmitted: (_) => _loading ? null : _submit(),
-                            decoration: _field(t('Şifre', 'Password')),
+                            decoration: loginField(t('Şifre', 'Password')),
                           ),
                           if (_error != null) ...[
                             const SizedBox(height: 12),
-                            Text(_error!, style: const TextStyle(color: Color(0xFFFFB4A8))),
+                            Text(_error!, style: const TextStyle(color: kLoginError)),
                           ],
                           const SizedBox(height: 28),
                           SizedBox(
                             width: double.infinity,
                             height: 56,
                             child: FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: _bg,
-                                disabledBackgroundColor: Colors.white70,
-                                disabledForegroundColor: _bg,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-                                textStyle: const TextStyle(fontFamily: kBodyFont, fontSize: 16, fontWeight: FontWeight.w700),
-                              ),
+                              style: loginButton(),
                               onPressed: _loading ? null : _submit,
                               child: Text(_loading
                                   ? t('Kapıyı açıyorum...', 'Opening the door...')
@@ -434,7 +477,7 @@ class _LoginPageState extends State<LoginPage> {
                                 t('Zaino uyanıyor, bir dakika sürebilir.',
                                     'Zaino is waking up, this can take a minute.'),
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(color: _label),
+                                style: const TextStyle(color: kLoginLabel),
                               ),
                             ),
                           ],
@@ -457,6 +500,26 @@ class _LoginPageState extends State<LoginPage> {
                                     text: _register ? t('Giriş yap', 'Log in') : t('Kayıt ol', 'Sign up'),
                                     style: const TextStyle(fontWeight: FontWeight.w800)),
                               ])),
+                            ),
+                          ),
+                          if (!_register)
+                            Center(
+                              child: TextButton(
+                                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                                onPressed: _loading
+                                    ? null
+                                    : () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (_) => PasswordResetPage(email: _email.text.trim()))),
+                                child: Text(t('Şifremi unuttum', 'Forgot password')),
+                              ),
+                            ),
+                          Center(
+                            child: TextButton(
+                              style: TextButton.styleFrom(foregroundColor: kLoginLabel),
+                              onPressed: openPrivacyPolicy,
+                              child: Text(t('Gizlilik politikası', 'Privacy policy')),
                             ),
                           ),
                         ],
@@ -601,7 +664,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 headers: authHeaders(),
                 body: jsonEncode({'currentPassword': current.text, 'newPassword': next.text}),
               );
-              if (res.statusCode == 204 || res.statusCode == 200) {
+              if (res.statusCode == 200) {
+                // Eski oturumlar kapandı; bu cihaz sunucunun verdiği yeni oturumla sürer.
+                await saveSession(jsonDecode(res.body)['token'] as String);
                 if (ctx.mounted) Navigator.pop(ctx, true);
                 return;
               }
@@ -660,16 +725,6 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  void _logout() {
-    saveSession(null);
-    accentColor.value = kDefaultAccent;
-    myStickers.value = <Map<String, dynamic>>[];
-    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginPage()),
-      (route) => false,
-    );
-  }
-
   Future<void> _deleteAccount() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -697,7 +752,7 @@ class _ProfilePageState extends State<ProfilePage> {
           .timeout(const Duration(seconds: 60));
       if (!mounted) return;
       if (res.statusCode == 200 || res.statusCode == 204) {
-        _logout();
+        endSession();
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -813,9 +868,15 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: _logout,
+            onPressed: endSession,
             icon: const Icon(Icons.logout),
             label: Text(t('Çıkış yap', 'Log out')),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: openPrivacyPolicy,
+            icon: const Icon(Icons.privacy_tip_outlined),
+            label: Text(t('Gizlilik politikası', 'Privacy policy')),
           ),
           const SizedBox(height: 8),
           TextButton.icon(

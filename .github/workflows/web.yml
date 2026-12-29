@@ -19,7 +19,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  testler:
+    uses: ./.github/workflows/testler.yml
+    permissions:
+      contents: read
+
   build:
+    needs: testler
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,9 +47,23 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Gizli değerler yoksa APK geçici debug imzasıyla çıkar ve güncelleme olarak kurulamaz.
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 yok, APK geçici imzayla çıkıyor."
+            exit 0
+          fi
+          printf %s "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/zaino.jks"
+          echo "ZAINO_KEYSTORE_FILE=$RUNNER_TEMP/zaino.jks" >> "$GITHUB_ENV"
+
       - name: Build Android APK
         working-directory: app
-        run: flutter build apk --release
+        env:
+          ZAINO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: flutter build apk --release --build-number ${{ github.run_number }}
 
       - name: Assemble site
         run: |

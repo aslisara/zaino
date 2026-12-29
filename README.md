@@ -67,7 +67,8 @@ Backend packages: `auth`, `user`, `profile`, `trip`, `favorite`, `sticker`, `ai`
 | Method | Path | Description |
 |---|---|---|
 | POST | `/api/auth/register`, `/api/auth/login` | Create account, get a JWT |
-| PUT | `/api/me/password` | Change password (needs the current one) |
+| POST | `/api/auth/forgot-password`, `/api/auth/reset-password` | E-mail a one-time code / set a new password with it |
+| PUT | `/api/me/password` | Change password (needs the current one); closes all other sessions and returns a new JWT |
 | GET / PUT | `/api/profile` | Read / update display name, bio, accent color |
 | GET / POST | `/api/trips` | List / create trips |
 | GET / DELETE | `/api/trips/{id}` | Trip with days and stops / delete |
@@ -114,7 +115,9 @@ On the Android emulator the app reaches the backend at `http://10.0.2.2:8080`.
 ./mvnw test
 ```
 
-93 unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, trip dates and the iCalendar export (escaping, line folding, all-day dates), calendar link tokens (expired, tampered and wrong-purpose tokens), stickers (duplicate detection, ownership checks), profile updates, password change, country content (grouping, language fallback, hiding unreviewed content), account deletion, the daily AI usage limit, backend-built AI prompts and PII masking. `ExploreworldApplicationTests` additionally starts the full application context and needs the PostgreSQL container from step 1.
+The unit tests cover the service layer: authentication (including Turkish-locale e-mail normalization), trips and stops, trip dates and the iCalendar export (escaping, line folding, all-day dates), calendar link tokens (expired, tampered and wrong-purpose tokens), stickers (duplicate detection, ownership checks), profile updates, password change, country content (grouping, language fallback, hiding unreviewed content), account deletion, sign-in attempt limits, the daily AI usage limits, reading the AI answer, backend-built AI prompts and PII masking. `ExploreworldApplicationTests` and `AccountSecurityTests` (sessions closing after a password change or account deletion, attempt limits, password reset by e-mailed code) start the full application and need the PostgreSQL container from step 1.
+
+The app's own tests run with `cd app && flutter test`. GitHub Actions runs both on every pull request, and the web app and APK are published only after they pass.
 
 ## Roadmap
 
@@ -123,6 +126,18 @@ On the Android emulator the app reaches the backend at `http://10.0.2.2:8080`.
 - [ ] iOS build
 - [x] Persist the language and theme choice on the device
 - [ ] Integration tests with Testcontainers
+
+## Production settings
+
+| Variable | Purpose |
+|---|---|
+| `JWT_SECRET` | Signs sessions, at least 32 random bytes. If missing, a random key is used and everyone has to log in again after each restart |
+| `ANTHROPIC_API_KEY` | AI guides and plans |
+| `AI_DAILY_LIMIT`, `AI_TOTAL_DAILY_LIMIT` | AI requests per account per day (30) and for all accounts together (200) |
+| `BREVO_API_KEY`, `MAIL_FROM` | "Forgot password" e-mails through Brevo. Without them the app asks people to write to support |
+| `VISITOR_ADDRESS_HEADER` | Header carrying the visitor's real address, `CF-Connecting-IP` on Render. Set it to empty when not behind Cloudflare |
+
+GitHub Actions secrets: `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` sign the APK (key alias `zaino`). Without them the APK gets a throwaway debug signature and cannot be installed as an update.
 
 ## Notes
 

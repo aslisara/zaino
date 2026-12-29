@@ -15,6 +15,9 @@ class TripStore {
   static const _trip = 'saved_trip_';
   static const _done = 'done_stops_';
 
+  /// Akıllı çantanın listeleri (smart_bag.dart) bu önekle saklanır.
+  static const bag = 'bag:';
+
   static Future<List<dynamic>> trips() async {
     try {
       final raw = (await SharedPreferences.getInstance()).getString(_list);
@@ -68,12 +71,12 @@ class TripStore {
   static Future<void> saveDone(dynamic tripId, Set<String> ids) async =>
       (await SharedPreferences.getInstance()).setStringList('$_done$tripId', ids.toList());
 
-  /// Çıkışta çağrılır: başka hesapla girilince eski geziler görünmesin.
+  /// Çıkışta çağrılır: başka hesapla girilince eski geziler ve çanta listeleri görünmesin.
   static Future<void> clear() async {
     try {
       final p = await SharedPreferences.getInstance();
       for (final k in p.getKeys().toList()) {
-        if (k == _list || k.startsWith(_trip) || k.startsWith(_done)) await p.remove(k);
+        if (k == _list || k.startsWith(_trip) || k.startsWith(_done) || k.startsWith(bag)) await p.remove(k);
       }
     } catch (_) {}
   }

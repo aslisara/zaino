@@ -15,6 +15,9 @@ import java.time.Instant;
 @Service
 public class JwtService {
 
+    /** Hesabın oturum sürümü; şifre değişince artar ve eski oturumlar düşer (bkz. SecurityConfig). */
+    public static final String SESSION_VERSION = "ver";
+
     private final JwtEncoder encoder;
     private final Duration ttl;
 
@@ -29,6 +32,7 @@ public class JwtService {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(String.valueOf(user.getId()))
                 .claim("email", user.getEmail())
+                .claim(SESSION_VERSION, user.getSessionVersion())
                 .issuedAt(now)
                 .expiresAt(now.plus(ttl))
                 .build();

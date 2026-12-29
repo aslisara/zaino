@@ -1,50 +1,69 @@
 package com.exploreworld.ai;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDate;
-
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
 class AiUsageServiceTest {
 
-    @Mock
-    private AiUsageRepository repository;
+    private final AiUsageRepository repository = mock(AiUsageRepository.class);
+    private final AiUsageService service = new AiUsageService(repository, 3, 100);
 
-    @Test
-    void consume_underLimit_passes() {
-        when(repository.increment(eq(1L), any(LocalDate.class))).thenReturn(2);
-        AiUsageService service = new AiUsageService(repository, 3);
+    private void used(int byUser, int total) {
+        when(repository.increment(eq(1L), any())).thenReturn(byUser);
+        when(repository.incrementTotal(any())).thenReturn(total);
+    }
 
-        assertDoesNotThrow(() -> service.consume(1L));
+    private static void assertTooMany(Throwable e) {
+        assertThat(((ResponseStatusException) e).getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
     }
 
     @Test
-    void consume_atLimit_stillPasses() {
-        when(repository.increment(eq(1L), any(LocalDate.class))).thenReturn(3);
-        AiUsageService service = new AiUsageService(repository, 3);
+    @DisplayName("sınırın tam üstünde istek hâlâ çalışır")
+    void atLimit_runs() {
+        used(3, 100);
 
-        assertDoesNotThrow(() -> service.consume(1L));
+        assertThat(service.spend(1L, () -> "cevap")).isEqualTo("cevap");
+        verify(repository, never()).giveBack(any(), any());
     }
 
     @Test
-    void consume_overLimit_throwsTooManyRequests() {
-        when(repository.increment(eq(1L), any(LocalDate.class))).thenReturn(4);
-        AiUsageService service = new AiUsageService(repository, 3);
+    @DisplayName("kişinin hakkı dolduysa istek çalışmaz ve toplam artmaz")
+    void userLimitExceeded() {
+        used(4, 1);
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.consume(1L));
+        assertThatThrownBy(() -> service.spend(1L, () -> fail("çalışmamalı"))).satisfies(AiUsageServiceTest::assertTooMany);
+        verify(repository, never()).incrementTotal(any());
+    }
 
-        assertEquals(HttpStatus.TOO_MANY_REQUESTS, ex.getStatusCode());
+    @Test
+    @DisplayName("bütün hesapların toplamı dolduysa istek çalışmaz, kişinin hakkı eksilmez")
+    void totalLimitExceeded() {
+        used(1, 101);
+
+        assertThatThrownBy(() -> service.spend(1L, () -> fail("çalışmamalı"))).satisfies(AiUsageServiceTest::assertTooMany);
+        verify(repository).giveBack(eq(1L), any());
+    }
+
+    @Test
+    @DisplayName("istek başarısız olursa kişinin hakkı geri verilir")
+    void failedRequest_givesBack() {
+        used(1, 1);
+
+        assertThatThrownBy(() -> service.spend(1L, () -> {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+        })).isInstanceOf(ResponseStatusException.class);
+        verify(repository).giveBack(eq(1L), any());
     }
 }

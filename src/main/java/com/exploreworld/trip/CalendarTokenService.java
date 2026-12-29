@@ -1,6 +1,5 @@
 package com.exploreworld.trip;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
@@ -16,8 +15,7 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Service;
 
-import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
+import javax.crypto.SecretKey;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
@@ -36,10 +34,10 @@ public class CalendarTokenService {
     private final JwtEncoder encoder;
     private final NimbusJwtDecoder decoder;
 
-    public CalendarTokenService(JwtEncoder encoder, @Value("${app.jwt.secret}") String secret) {
+    public CalendarTokenService(JwtEncoder encoder, SecretKey jwtKey) {
         this.encoder = encoder;
         this.decoder = NimbusJwtDecoder
-                .withSecretKey(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"))
+                .withSecretKey(jwtKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
         OAuth2TokenValidator<Jwt> calendarOnly = jwt -> PURPOSE.equals(jwt.getClaimAsString("purpose"))

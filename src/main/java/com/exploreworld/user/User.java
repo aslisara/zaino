@@ -32,6 +32,9 @@ public class User {
     @Column(name = "accent_color", length = 7)
     private String accentColor;
 
+    @Column(name = "session_version", nullable = false)
+    private int sessionVersion;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -52,13 +55,16 @@ public class User {
         this.accentColor = accentColor;
     }
 
+    /** Şifreyi değiştirir ve daha önce açılmış bütün oturumları geçersiz kılar. */
     public void changePasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+        this.sessionVersion++;
     }
 
     public Long getId() { return id; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
+    public int getSessionVersion() { return sessionVersion; }
     public String getDisplayName() { return displayName; }
     public String getBio() { return bio; }
     public String getAccentColor() { return accentColor; }
