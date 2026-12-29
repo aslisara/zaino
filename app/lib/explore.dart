@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:url_launcher/url_launcher.dart';
 import 'country_soul.dart';
 import 'country_tone.dart';
 import 'daily_place.dart';
@@ -248,9 +247,6 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
   String? _moreError;
   final _cityInput = TextEditingController();
   final Map<String, List<List<double>>?> _shapeCache = {};
-  final Map<String, Map<String, dynamic>> _culture = {}; // ülke -> {book, song}
-  String? _loadingCulture;
-  String? _cultureError;
 
   /// Seçili ülkenin sınır şekli (küçük ada ülkelerinde yoktur).
   List<List<double>>? _shapeFor(Country? c) {
@@ -460,55 +456,6 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
     } finally {
       if (mounted) setState(() => _loadingMore = null);
     }
-  }
-
-  Future<void> _loadCulture(Country c) async {
-    setState(() {
-      _loadingCulture = c.name;
-      _cultureError = null;
-    });
-    try {
-      final res = await http
-          .post(Uri.parse('$baseUrl/api/ai'),
-              headers: authHeaders(),
-              body: jsonEncode({'task': 'CULTURE', 'country': cn(c.name), 'lang': appLang.value}))
-          .timeout(const Duration(seconds: 60));
-      if (res.statusCode == 429) {
-        if (!mounted) return;
-        setState(() => _cultureError = aiLimitText());
-        return;
-      }
-      if (res.statusCode != 200) throw Exception('${res.statusCode}');
-      final text = _extractText(jsonDecode(utf8.decode(res.bodyBytes)));
-      final a = text.indexOf('{');
-      final b = text.lastIndexOf('}');
-      final j = jsonDecode(text.substring(a, b + 1));
-      if (j is! Map || j['book'] is! Map || j['song'] is! Map) throw Exception('format');
-      if (!mounted) return;
-      setState(() => _culture[c.name] = Map<String, dynamic>.from(j));
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _cultureError = t('Kitap ve şarkı bulunamadı. Tekrar dener misin?', 'Could not find a book and song. Would you try again?'));
-    } finally {
-      if (mounted) setState(() => _loadingCulture = null);
-    }
-  }
-
-  Widget _cultureTile(IconData icon, String label, String title, String? why, Uri url) {
-    final cs = Theme.of(context).colorScheme;
-    return ListTile(
-      dense: true,
-      contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        radius: 18,
-        backgroundColor: cs.primaryContainer,
-        child: Icon(icon, size: 18, color: cs.onPrimaryContainer),
-      ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text([label, if (why != null && why.isNotEmpty) why].join(' · ')),
-      trailing: const Icon(Icons.open_in_new, size: 18),
-      onTap: () => launchUrl(url, mode: LaunchMode.externalApplication),
-    );
   }
 
   void _openGuide(Country c, String city) {
@@ -731,42 +678,6 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                                 label: Text(t('Buradaydım, sticker ekle', 'I was here, add sticker')),
                               ),
                       ),
-                      const SizedBox(height: 8),
-                      if (_culture[sel.name] != null) ...[
-                        _cultureTile(
-                          Icons.menu_book,
-                          t('Kitap', 'Book'),
-                          '${_culture[sel.name]!['book']['title']} — ${_culture[sel.name]!['book']['author']}',
-                          '${_culture[sel.name]!['book']['why'] ?? ''}',
-                          Uri.parse('https://www.google.com/search?q=${Uri.encodeQueryComponent('${_culture[sel.name]!['book']['title']} ${_culture[sel.name]!['book']['author']} kitap')}'),
-                        ),
-                        _cultureTile(
-                          Icons.music_note,
-                          t('Şarkı', 'Song'),
-                          '${_culture[sel.name]!['song']['title']} — ${_culture[sel.name]!['song']['artist']}',
-                          '${_culture[sel.name]!['song']['why'] ?? ''}',
-                          Uri.parse('https://www.youtube.com/results?search_query=${Uri.encodeQueryComponent('${_culture[sel.name]!['song']['title']} ${_culture[sel.name]!['song']['artist']}')}'),
-                        ),
-                      ] else
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: FilledButton.tonalIcon(
-                            onPressed: _loadingCulture != null ? null : () => _loadCulture(sel),
-                            icon: _loadingCulture == sel.name
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : const Icon(Icons.library_music_outlined),
-                            label: Text(_loadingCulture == sel.name
-                                ? t('Raflara bakıyorum...', 'Browsing the shelves...')
-                                : t('Bir kitap, bir şarkı öner', 'Suggest a book and a song')),
-                          ),
-                        ),
-                      if (_cultureError != null)
-                        Text(_cultureError!,
-                            style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
                       if (_moreError != null) ...[
                         const SizedBox(height: 6),
                         Text(_moreError!,
