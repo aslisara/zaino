@@ -1,5 +1,6 @@
 package com.exploreworld.user;
 
+import com.exploreworld.auth.JwtService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -18,7 +19,7 @@ class PasswordServiceTest {
 
     private final UserRepository users = mock(UserRepository.class);
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
-    private final PasswordService service = new PasswordService(users, encoder);
+    private final PasswordService service = new PasswordService(users, encoder, mock(JwtService.class));
 
     private User userWithPassword(String raw) {
         User user = new User("a@example.com", encoder.encode(raw), "A");
@@ -35,6 +36,7 @@ class PasswordServiceTest {
 
         assertThat(encoder.matches("yeni-sifre-2", user.getPasswordHash())).isTrue();
         assertThat(encoder.matches("eski-sifre-1", user.getPasswordHash())).isFalse();
+        assertThat(user.getSessionVersion()).isEqualTo(1);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.exploreworld.user;
 
+import com.exploreworld.auth.TokenResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,9 +24,8 @@ public class AccountController {
     }
 
     @PutMapping("/api/me/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PasswordChangeRequest request) {
-        passwordService.changePassword(Long.valueOf(jwt.getSubject()), request);
+    public TokenResponse changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PasswordChangeRequest request) {
+        return passwordService.changePassword(Long.valueOf(jwt.getSubject()), request);
     }
 
     @DeleteMapping("/api/me")

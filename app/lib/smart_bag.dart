@@ -10,6 +10,7 @@ import 'main.dart' show baseUrl, authHeaders, kDisplayFont, kCardNavy, kCoral, k
 import 'names_en.dart';
 import 'packing_rules.dart';
 import 'trip_dates.dart';
+import 'trip_store.dart';
 
 // ---------------- Akıllı çanta ----------------
 
@@ -132,7 +133,7 @@ class _SmartBagPageState extends State<SmartBagPage> {
   Set<String> _checked = {};
   List<Map<String, String>> _custom = [];
 
-  String get _prefKey => 'bag:${widget.storageKey}';
+  String get _prefKey => '${TripStore.bag}${widget.storageKey}';
 
   @override
   void initState() {
