@@ -42,5 +42,17 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Uygulama internetsiz de açılsın (cevrimdisi.js).
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('cevrimdisi.js').catch(function () {});
+      navigator.serviceWorker.ready.then(function (r) {
+        setTimeout(function () {
+          var l = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+          r.active.postMessage([document.baseURI].concat(l));
+        }, 8000);
+      });
+    }
+  </script>
 </body>
 </html>

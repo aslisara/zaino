@@ -10,4 +10,6 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
     List<Trip> findByUserIdOrderByCreatedAtDesc(Long userId);
 
     Optional<Trip> findByIdAndUserId(Long id, Long userId);
+
+    Optional<Trip> findByShareCode(String shareCode);
 }

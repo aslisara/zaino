@@ -41,6 +41,10 @@ public class Trip {
     @Column(name = "start_date")
     private LocalDate startDate;
 
+    /** Paylaşma linkinin tahmin edilemez kodu; boşsa gezi paylaşılmıyor. */
+    @Column(name = "share_code", length = 32, unique = true)
+    private String shareCode;
+
     @Generated(event = EventType.INSERT)
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private OffsetDateTime createdAt;
@@ -76,6 +80,10 @@ public class Trip {
     public LocalDate getStartDate() { return startDate; }
 
     public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
+
+    public String getShareCode() { return shareCode; }
+
+    public void setShareCode(String shareCode) { this.shareCode = shareCode; }
 
     /** Verilen günün takvim tarihi (1. gün = başlangıç tarihi); tarih yoksa null. */
     public LocalDate dateOfDay(int dayNumber) {

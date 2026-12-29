@@ -14,10 +14,12 @@ import 'notes.dart';
 import 'profile_edit.dart';
 import 'smart_bag.dart';
 import 'stickers.dart';
+import 'today.dart';
 import 'trip_map.dart';
 import 'trip_calendar.dart';
 import 'trip_dates.dart';
 import 'trip_share.dart';
+import 'trip_store.dart';
 import 'weather.dart';
 
 /// Varsayılan: internetteki backend. Yerel backend ile denemek için:
@@ -31,6 +33,7 @@ const _tokenKey = 'auth_token';
 /// Oturumu cihazda saklar (null verilirse siler), böylece her açılışta şifre sorulmaz.
 Future<void> saveSession(String? token) async {
   authToken = token;
+  if (token == null) await TripStore.clear();
   try {
     final p = await SharedPreferences.getInstance();
     token == null ? await p.remove(_tokenKey) : await p.setString(_tokenKey, token);
@@ -38,7 +41,8 @@ Future<void> saveSession(String? token) async {
 }
 
 /// Kayıtlı oturum hâlâ geçerliyse true. Sunucu oturumu reddederse kaydı siler;
-/// sunucuya ulaşılamazsa kaydı korur ama giriş ekranına yönlendirir.
+/// sunucuya ulaşılamazsa kaydı korur. Telefonda kayıtlı gezi varsa yine içeri alır
+/// (yurt dışında internet yokken plan açılabilsin), yoksa giriş ekranına yönlendirir.
 Future<bool> restoreSession() async {
   String? token;
   try {
@@ -46,13 +50,18 @@ Future<bool> restoreSession() async {
   } catch (_) {}
   if (token == null) return false;
   authToken = token;
+  final hasTrips = (await TripStore.trips()).isNotEmpty;
   try {
     final res = await http
         .get(Uri.parse('$baseUrl/api/me'), headers: authHeaders())
-        .timeout(const Duration(seconds: 70));
+        .timeout(Duration(seconds: hasTrips ? 6 : 70));
     if (res.statusCode == 200) return true;
-    if (res.statusCode == 401 || res.statusCode == 403) await saveSession(null);
+    if (res.statusCode == 401 || res.statusCode == 403) {
+      await saveSession(null);
+      return false;
+    }
   } catch (_) {}
+  if (hasTrips) return true;
   authToken = null;
   return false;
 }
@@ -474,15 +483,24 @@ class _MainShellState extends State<MainShell> {
   int _tab = 0;
   int _favGen = 0;
   int _tripGen = 0;
+  bool _touched = false;
 
   @override
   void initState() {
     super.initState();
     fetchProfile(); // vurgu rengini uygular
     loadStickers();
+    _openOnTripDay();
+  }
+
+  /// Bugün gezideysek uygulama küreyle değil gezilerle açılır.
+  Future<void> _openOnTripDay() async {
+    final trips = await TripStore.trips();
+    if (mounted && !_touched && activeTrip(trips, DateTime.now()) != null) setState(() => _tab = 2);
   }
 
   void _select(int i) {
+    _touched = true;
     setState(() {
       if (i == 1) _favGen++; // sekmeye her girişte liste yenilensin
       if (i == 2) _tripGen++;
@@ -831,7 +849,18 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    _loadSaved();
     _load();
+  }
+
+  /// Sunucu cevap verene kadar (ya da internet yoksa) telefondaki kayıtlı liste görünür.
+  Future<void> _loadSaved() async {
+    final saved = await TripStore.trips();
+    if (!mounted || saved.isEmpty || !_loading) return;
+    setState(() {
+      _trips = saved;
+      _loading = false;
+    });
   }
 
   Future<void> _load() async {
@@ -842,6 +871,7 @@ class _HomePageState extends State<HomePage> {
       );
       if (res.statusCode == 200) {
         final list = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+        TripStore.saveTrips(list).then((_) => TripStore.syncDetails(list)).ignore();
         if (!mounted) return;
         setState(() {
           _trips = list;
@@ -863,6 +893,9 @@ class _HomePageState extends State<HomePage> {
       });
     }
   }
+
+  Future<void> _openToday(dynamic id) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => TodayPage(tripId: id)));
 
   Future<void> _openTrip(dynamic id) async {
     await Navigator.push(
@@ -905,6 +938,11 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final today = activeTrip(_trips, DateTime.now());
+    final head = <Widget>[
+      if (_error != null) const OfflineNote(),
+      if (today != null) TodayCard(trip: today, onTap: () => _openToday(today['id'])),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(t('Seyahatlerim', 'My trips')),
@@ -943,9 +981,10 @@ class _HomePageState extends State<HomePage> {
                         ])
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                          itemCount: _trips.length,
+                          itemCount: head.length + _trips.length,
                           itemBuilder: (context, i) {
-                            final trip = _trips[i];
+                            if (i < head.length) return head[i];
+                            final trip = _trips[i - head.length];
                             final days = (trip['days'] is List)
                                 ? (trip['days'] as List).length
                                 : (trip['dayCount'] ?? '?');
@@ -1112,11 +1151,29 @@ class TripDetailPage extends StatefulWidget {
 class _TripDetailPageState extends State<TripDetailPage> {
   Map<String, dynamic>? _trip;
   String? _error;
+  bool _offline = false;
 
   @override
   void initState() {
     super.initState();
+    _loadSaved();
     _load();
+  }
+
+  Future<void> _loadSaved() async {
+    final saved = await TripStore.trip(widget.tripId);
+    if (mounted && saved != null && _trip == null) setState(() => _trip = saved);
+  }
+
+  /// Sunucudan gelen geziyi gösterir ve internetsiz açılabilsin diye telefona kaydeder.
+  void _show(Map<String, dynamic> trip) {
+    TripStore.saveTrip(trip).ignore();
+    if (!mounted) return;
+    setState(() {
+      _trip = trip;
+      _error = null;
+      _offline = false;
+    });
   }
 
   void _msg(String text) {
@@ -1132,18 +1189,20 @@ class _TripDetailPageState extends State<TripDetailPage> {
         headers: authHeaders(),
       );
       if (res.statusCode == 200) {
-        if (!mounted) return;
-        setState(() {
-          _trip = jsonDecode(utf8.decode(res.bodyBytes));
-          _error = null;
-        });
+        _show(jsonDecode(utf8.decode(res.bodyBytes)));
       } else {
         if (!mounted) return;
         setState(() => _error = t('Gezin açılamadı. Biraz sonra tekrar dene.', 'Your trip could not be opened. Try again in a moment.'));
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.'));
+      setState(() {
+        if (_trip != null) {
+          _offline = true;
+        } else {
+          _error = t("Zaino'ya ulaşılamadı. Bağlantını kontrol edip tekrar dene.", 'Could not reach Zaino. Check your connection and try again.');
+        }
+      });
     }
   }
 
@@ -1155,8 +1214,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
         body: jsonEncode({'startDate': date == null ? null : isoDay(date)}),
       );
       if (res.statusCode == 200) {
-        if (!mounted) return;
-        setState(() => _trip = jsonDecode(utf8.decode(res.bodyBytes)));
+        _show(jsonDecode(utf8.decode(res.bodyBytes)));
       } else {
         _msg(t('Tarih kaydedilemedi. Biraz sonra tekrar dene.', 'Could not save the date. Try again in a moment.'));
       }
@@ -1341,7 +1399,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
             IconButton(
               tooltip: t('Paylaş', 'Share'),
               icon: const Icon(Icons.share_outlined),
-              onPressed: () => shareTrip(context, _trip!),
+              onPressed: () => shareTrip(context, _trip!, _show),
             ),
         ],
       ),
@@ -1352,6 +1410,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
               : ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
+                    if (_offline) const OfflineNote(),
                     _dateCard(),
                     for (final d in days) ...[
                       Text(
