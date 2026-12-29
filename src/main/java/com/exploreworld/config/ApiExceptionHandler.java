@@ -40,6 +40,7 @@ public class ApiExceptionHandler {
         return switch (field) {
             case "email" -> "Geçerli bir e-posta adresi gir";
             case "password", "newPassword" -> "Şifre 8 ile 72 karakter arasında olmalı";
+            case "code" -> "E-postandaki kodu yaz";
             case "currentPassword" -> "Mevcut şifreni gir";
             case "displayName" -> "Ad en fazla 80 karakter olabilir";
             default -> "Bilgiler geçersiz: " + field;

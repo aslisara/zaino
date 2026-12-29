@@ -5,13 +5,17 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class AiService {
@@ -28,13 +32,17 @@ public class AiService {
     private final int maxTokens;
 
     public AiService(@Value("${anthropic.api-key:}") String apiKey,
+                     @Value("${anthropic.base-url}") String baseUrl,
                      @Value("${anthropic.model}") String model,
                      @Value("${anthropic.max-tokens}") int maxTokens) {
         this.apiKey = apiKey;
         this.model = model;
         this.maxTokens = maxTokens;
-        this.client = RestClient.builder().baseUrl("https://api.anthropic.com").build();
-
+        JdkClientHttpRequestFactory requests = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build());
+        // Uygulama 90 saniye bekliyor; sunucu ondan önce vazgeçip anlaşılır bir hata dönsün.
+        requests.setReadTimeout(Duration.ofSeconds(80));
+        this.client = RestClient.builder().requestFactory(requests).baseUrl(baseUrl).build();
     }
 
     @SuppressWarnings("unchecked")
@@ -47,6 +55,8 @@ public class AiService {
                 "model", model,
                 "max_tokens", maxTokens,
                 "system", SYSTEM_PROMPT,
+                // Rehber ve plan kısa işler: az düşünsün, cevap çabuk gelsin.
+                "output_config", Map.of("effort", "low"),
                 "messages", List.of(Map.of("role", "user", "content", prompt)));
 
         try {
@@ -59,11 +69,31 @@ public class AiService {
                     .retrieve()
                     .body(Map.class);
 
-            List<Map<String, Object>> content = (List<Map<String, Object>>) response.get("content");
-            return (String) content.get(0).get("text");
-        } catch (RestClientException | NullPointerException e) {
+            return text(response);
+        } catch (RestClientException e) {
             log.warn("Anthropic çağrısı başarısız: {}", e.getMessage());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Yapay zekâ servisine ulaşılamadı");
         }
+    }
+
+    /**
+     * Cevabın metin parçalarını birleştirir. Model önce düşündüyse ilk parça metin değil "thinking"
+     * olur, bu yüzden türe bakılır. Yarım kalan ya da boş cevap kullanıcıya gösterilmez.
+     */
+    @SuppressWarnings("unchecked")
+    private static String text(Map<String, Object> response) {
+        Object stopReason = response == null ? null : response.get("stop_reason");
+        List<Map<String, Object>> content = response != null && response.get("content") instanceof List<?> list
+                ? (List<Map<String, Object>>) list : List.of();
+        String text = content.stream()
+                .filter(part -> "text".equals(part.get("type")))
+                .map(part -> String.valueOf(part.get("text")))
+                .collect(Collectors.joining())
+                .strip();
+        if (text.isEmpty() || !"end_turn".equals(stopReason)) {
+            log.warn("Anthropic cevabı kullanılamadı: stop_reason={}, metin uzunluğu={}", stopReason, text.length());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Yapay zekâ cevabı tamamlanamadı");
+        }
+        return text;
     }
 }

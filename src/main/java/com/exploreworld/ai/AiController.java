@@ -25,7 +25,6 @@ public class AiController {
     @PostMapping
     public AiResponse ask(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AiRequest request) {
         String prompt = prompts.build(request);
-        usageService.consume(Long.valueOf(jwt.getSubject()));
-        return new AiResponse(aiService.ask(prompt));
+        return new AiResponse(usageService.spend(Long.valueOf(jwt.getSubject()), () -> aiService.ask(prompt)));
     }
 }

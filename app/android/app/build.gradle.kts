@@ -25,11 +25,22 @@ android {
         versionName = flutter.versionName
     }
 
+    // Yayın imzası (web.yml gizli değerlerden verir). Android, imzası değişen güncellemeyi eskisinin
+    // üstüne kurmaz; bu yüzden yayınların hepsi aynı anahtarla imzalanmalı.
+    val releaseKeystore = System.getenv("ZAINO_KEYSTORE_FILE")
+    if (!releaseKeystore.isNullOrEmpty()) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseKeystore)
+            storePassword = System.getenv("ZAINO_KEYSTORE_PASSWORD")
+            keyAlias = "zaino"
+            keyPassword = System.getenv("ZAINO_KEYSTORE_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Anahtar yoksa (yerel deneme) debug imzasıyla derlenir.
+            signingConfig = signingConfigs.getByName(if (releaseKeystore.isNullOrEmpty()) "debug" else "release")
         }
     }
 }

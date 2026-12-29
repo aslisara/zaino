@@ -56,7 +56,7 @@ public class AuthService {
     }
 
     // Locale.ROOT: Türkçe bilgisayarda "I" harfi "ı" olmasın diye
-    private String normalize(String email) {
+    static String normalize(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 }
