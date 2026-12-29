@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'country_tone.dart';
 import 'l10n.dart';
 import 'notes.dart';
+import 'retry.dart';
 import 'smart_bag.dart';
 import 'main.dart' show baseUrl, authHeaders, kBrandFont, kDisplayFont, kCardNavy, kCoral, kDeepCoral, kIce, kInk, kNavy, kSpaceNavy;
 
@@ -17,21 +19,49 @@ import 'main.dart' show baseUrl, authHeaders, kBrandFont, kDisplayFont, kCardNav
 
 /// İçeriği hazır ülkeler: Türkçe ad -> ISO kodu. Keşfet'teki düğme buna göre görünür.
 final ValueNotifier<Map<String, String>> soulCountries = ValueNotifier(const {});
+const _soulKey = 'soul_countries';
 bool _soulLoaded = false;
+Future<void>? _soulLoading;
 
-Future<void> loadSoulCountries() async {
-  if (_soulLoaded) return;
-  try {
-    final res = await http.get(Uri.parse('$baseUrl/api/countries'), headers: authHeaders());
-    if (res.statusCode != 200) return;
-    final list = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
-    soulCountries.value = {
-      for (final c in list) '${c['nameTr']}': '${c['code']}',
+/// Önce telefondaki son listeyi gösterir, sonra sunucudan yeniler. Sunucu uyuyorsa uyanana kadar
+/// dener; ülke kartı açılınca da çağrılır. Alınmışsa ya da deneme sürüyorsa yenisini başlatmaz.
+Future<void> loadSoulCountries() {
+  if (_soulLoaded) return Future.value();
+  return _soulLoading ??= () async {
+    try {
+      await _showSavedSoul();
+      await retryUntilLoaded(_fetchSoul);
+    } finally {
+      _soulLoading = null;
+    }
+  }();
+}
+
+Map<String, String> _soulMap(String body) => {
+      for (final c in jsonDecode(body) as List<dynamic>) '${c['nameTr']}': '${c['code']}',
     };
-    _soulLoaded = true;
+
+Future<void> _showSavedSoul() async {
+  try {
+    final raw = (await SharedPreferences.getInstance()).getString(_soulKey);
+    if (raw != null && soulCountries.value.isEmpty) soulCountries.value = _soulMap(raw);
   } catch (_) {
-    // Sunucu uyuyor olabilir; bir sonraki açılışta tekrar denenir.
+    // Kayıtlı kopya yalnız kolaylık; okunamazsa sunucudan gelen beklenir.
   }
+}
+
+Future<bool> _fetchSoul() async {
+  try {
+    final res = await http.get(Uri.parse('$baseUrl/api/countries'), headers: authHeaders()).timeout(const Duration(seconds: 70));
+    if (res.statusCode != 200) return false;
+    final body = utf8.decode(res.bodyBytes);
+    soulCountries.value = _soulMap(body);
+    _soulLoaded = true;
+    await (await SharedPreferences.getInstance()).setString(_soulKey, body);
+  } catch (_) {
+    // Sunucu uyuyor olabilir; yeniden denenir.
+  }
+  return _soulLoaded;
 }
 
 final Map<String, Future<String?>> _taglines = {};

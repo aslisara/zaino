@@ -26,7 +26,8 @@ String? _fmtDate(dynamic iso) {
   return '${p[2]}.${p[1]}.${p[0]}';
 }
 
-Future<void> loadStickers() async {
+/// Liste alındıysa true.
+Future<bool> loadStickers() async {
   try {
     final res = await http.get(
       Uri.parse('$baseUrl/api/stickers?_=${DateTime.now().millisecondsSinceEpoch}'),
@@ -36,8 +37,10 @@ Future<void> loadStickers() async {
       final list = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
       myStickers.value =
           list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      return true;
     }
   } catch (_) {}
+  return false;
 }
 
 /// Başarıda null, hatada gösterilecek metni döndürür.

@@ -12,6 +12,7 @@ import 'l10n.dart';
 import 'names_en.dart';
 import 'notes.dart';
 import 'profile_edit.dart';
+import 'retry.dart';
 import 'smart_bag.dart';
 import 'stickers.dart';
 import 'today.dart';
@@ -488,8 +489,8 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
-    fetchProfile(); // vurgu rengini uygular
-    loadStickers();
+    retryUntilLoaded(() async => await fetchProfile() != null); // vurgu rengini uygular
+    retryUntilLoaded(loadStickers);
     _openOnTripDay();
   }
 

@@ -11,6 +11,7 @@ import 'l10n.dart';
 import 'main.dart' show AiGuidePage, baseUrl, authHeaders, kBodyFont;
 import 'names_en.dart';
 import 'region_paint.dart';
+import 'retry.dart';
 import 'stickers.dart';
 import 'world_data.dart';
 
@@ -288,7 +289,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
   void initState() {
     super.initState();
     loadSoulCountries();
-    loadDailyPlace();
+    retryUntilLoaded(loadDailyPlace);
     _syncVisited();
     _syncRegions();
     myStickers.addListener(_onStickers);
@@ -333,6 +334,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
   }
 
   void _select(Country c) {
+    loadSoulCountries(); // açılışta alınamadıysa yeniden dener
     final again = identical(c, _selected);
     _auto = false;
     setState(() => _selected = c);

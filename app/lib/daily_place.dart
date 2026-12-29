@@ -18,15 +18,20 @@ const _soft = Color(0xFFB4BDD3);
 final ValueNotifier<Map<String, dynamic>?> dailyPlace = ValueNotifier(null);
 DateTime? _loadedOn;
 
-Future<void> loadDailyPlace() async {
+/// Yer hazırsa true.
+Future<bool> loadDailyPlace() async {
   final today = DateTime.now();
-  if (dailyPlace.value != null && _loadedOn != null && _loadedOn!.day == today.day) return;
+  if (dailyPlace.value != null && _loadedOn != null && _loadedOn!.day == today.day) return true;
   try {
     final res = await http.get(Uri.parse('$baseUrl/api/daily-place'), headers: authHeaders());
-    if (res.statusCode != 200) return;
+    if (res.statusCode == 404) return true; // bugün için yer yok, yeniden sormaya gerek yok
+    if (res.statusCode != 200) return false;
     dailyPlace.value = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     _loadedOn = today;
-  } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 /// Keşfet'te kürenin sol altında duran küçük etiket: "● Bugün: Matera".
