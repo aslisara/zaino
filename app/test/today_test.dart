@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:exploreworld_app/open_now.dart';
 import 'package:exploreworld_app/today.dart';
 import 'package:exploreworld_app/trip_store.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +29,12 @@ final _trip = {
 };
 
 void main() {
+  test('placeUrl: Türkçe harfli ve & içeren adı bozmaz', () {
+    final url = placeUrl('Café & Müze', 'İzmir');
+    expect(url.toString(), startsWith('https://www.google.com/maps/search/?api=1&query='));
+    expect(url.queryParameters['query'], 'Café & Müze, İzmir');
+  });
+
   test('activeTrip: ilk ve son gün dahil, tarihsiz gezi hariç', () {
     final trips = [_summary(1, null, null), _summary(2, '2027-05-14', '2027-05-16')];
     expect(activeTrip(trips, DateTime(2027, 5, 13, 23)), isNull);
@@ -67,6 +74,7 @@ void main() {
 
     expect(find.byType(OfflineNote), findsOneWidget);
     expect(find.text('İlk durak'), findsOneWidget);
+    expect(find.text('Açık mı?'), findsOneWidget);
     await tester.tap(find.text('Gezdim'));
     await tester.pumpAndSettle();
     expect(find.text('Sıradaki durak'), findsOneWidget);

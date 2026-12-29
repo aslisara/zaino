@@ -12,6 +12,7 @@ import 'explore.dart';
 import 'l10n.dart';
 import 'names_en.dart';
 import 'notes.dart';
+import 'open_now.dart';
 import 'password_reset.dart';
 import 'profile_edit.dart';
 import 'retry.dart';
@@ -1516,9 +1517,17 @@ class _TripDetailPageState extends State<TripDetailPage> {
         child: ListTile(
           leading: CircleAvatar(radius: 14, child: Text('${i + 1}')),
           title: Text('${s['name']}'),
-          subtitle: (s['note'] != null && '${s['note']}'.isNotEmpty)
-              ? Text('${s['note']}')
-              : null,
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (s['note'] != null && '${s['note']}'.isNotEmpty) Text('${s['note']}'),
+              OpenNowButton(
+                name: s['name'],
+                city: _trip!['city'],
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
+              ),
+            ],
+          ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
