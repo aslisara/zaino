@@ -20,7 +20,6 @@ An AI-powered travel guide: spin a 3D globe, pick any of 196 countries, get an A
 - Trips open without a connection: the last seen plans are kept on the device, and a small service worker keeps the web app itself available
 - "Today" screen during a trip: the next stop, directions, and a check mark for visited stops
 - Trip calendar: optional start date per trip, a month view with all dated trips, dates on every day of the plan, and "Add to phone calendar" (exports the trip as an `.ics` file that Google Calendar, Apple Calendar and Outlook can import)
-- Book and song recommendation for every country
 - Sticker collection: collect a sticker (country silhouette) for each place you visited; visited countries light up on the globe; progress stats
 - Profile: display name, short bio, accent color that themes the whole app
 - Turkish / English UI, including country and city names and AI answers
