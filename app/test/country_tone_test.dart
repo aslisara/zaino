@@ -1,5 +1,6 @@
 import 'package:exploreworld_app/country_tone.dart';
 import 'package:exploreworld_app/explore.dart';
+import 'package:exploreworld_app/retry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,23 +32,31 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   }
 
+  /// Sayfayı kapatır, açılıştaki yeniden denemelerin bitmesini bekler (testte sunucu yok).
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    for (final wait in kWakeWaits) {
+      await tester.pump(wait);
+    }
+  }
+
   testWidgets('rengi olan ülkenin kartı kendi başlığıyla açılır', (tester) async {
     await open(tester, const Size(390, 760), 'Portekiz');
     expect(tester.widget<CountryToneHeader>(find.byType(CountryToneHeader)).tone.code, 'PT');
-    await tester.pumpWidget(const SizedBox());
+    await close(tester);
   });
 
   testWidgets('rengi olmayan ülkenin kartı eskisi gibi açılır', (tester) async {
     await open(tester, const Size(390, 760), 'Norveç');
     expect(find.byType(CountryToneHeader), findsNothing);
     expect(find.text('Oslo'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
+    await close(tester);
   });
 
   testWidgets('klavye açıkken küçük telefonda taşma olmaz', (tester) async {
     await open(tester, const Size(360, 340), 'Portekiz');
     expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
+    await close(tester);
   });
 
   testWidgets('desenler çizilirken hata vermez', (tester) async {
