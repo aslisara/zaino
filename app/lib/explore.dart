@@ -10,6 +10,7 @@ import 'daily_place.dart';
 import 'l10n.dart';
 import 'main.dart' show AiGuidePage, baseUrl, authHeaders, kBodyFont;
 import 'names_en.dart';
+import 'region_paint.dart';
 import 'retry.dart';
 import 'stickers.dart';
 import 'world_data.dart';
@@ -266,8 +267,19 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
     ];
   }
 
+  List<VisitedRegion> _regions = const [];
+
+  /// Gidilen şehirlerin bölgeleri; veri yüklenince küreye eklenir.
+  Future<void> _syncRegions() async {
+    final stickers = myStickers.value;
+    final regions = await visitedRegions(stickers);
+    if (mounted && identical(stickers, myStickers.value)) setState(() => _regions = regions);
+  }
+
   void _onStickers() {
-    if (mounted) setState(_syncVisited);
+    if (!mounted) return;
+    setState(_syncVisited);
+    _syncRegions();
   }
 
   late final AnimationController _spin;
@@ -279,6 +291,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
     loadSoulCountries();
     retryUntilLoaded(loadDailyPlace);
     _syncVisited();
+    _syncRegions();
     myStickers.addListener(_onStickers);
     _spin = AnimationController(vsync: this, duration: const Duration(seconds: 1))
       ..addListener(() {
@@ -593,6 +606,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                       selected: sel,
                       shape: _shapeFor(sel),
                       visited: _visited,
+                      regions: _regions,
                       marker: cs.tertiary,
                       markerSel: tone?.color ?? cs.error,
                       tone: tone,
@@ -696,9 +710,20 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                       Align(
                         alignment: Alignment.centerLeft,
                         child: visitedCountryNames().contains(sel.name)
-                            ? Chip(
-                                avatar: const Icon(Icons.check_circle, size: 18),
-                                label: Text(t('Sticker koleksiyonunda', 'In your sticker collection')),
+                            ? Wrap(
+                                spacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Chip(
+                                    avatar: const Icon(Icons.check_circle, size: 18),
+                                    label: Text(t('Sticker koleksiyonunda', 'In your sticker collection')),
+                                  ),
+                                  TextButton.icon(
+                                    onPressed: () => showAddStickerDialog(context, initial: sel),
+                                    icon: const Icon(Icons.brush_outlined, size: 18),
+                                    label: Text(t('Gittiğin şehri boya', 'Paint a city you visited')),
+                                  ),
+                                ],
                               )
                             : FilledButton.icon(
                                 onPressed: () => showAddStickerDialog(context, initial: sel),
@@ -947,6 +972,7 @@ class _GlobePainter extends CustomPainter {
   final Country? selected;
   final List<List<double>>? shape;
   final List<List<List<double>>> visited;
+  final List<VisitedRegion> regions;
   final Color marker;
   final Color markerSel;
   final bool background;
@@ -967,6 +993,7 @@ class _GlobePainter extends CustomPainter {
     required this.selected,
     required this.shape,
     this.visited = const [],
+    this.regions = const [],
     required this.marker,
     required this.markerSel,
     this.background = true,
@@ -1127,6 +1154,27 @@ class _GlobePainter extends CustomPainter {
       canvas.restore();
     }
 
+    // gidilen şehirlerin bölgeleri, seçili ülkenin renginin de üstünde
+    final regionPaths = <VisitedRegion, Path>{};
+    for (final region in regions) {
+      final path = Path();
+      for (final ring in region.rings) {
+        final part = _clipRing(proj, ring);
+        if (part != null) path.addPath(part, Offset.zero);
+      }
+      if (path.getBounds().isEmpty) continue;
+      regionPaths[region] = path;
+      canvas.drawPath(path, Paint()..color = regionColor);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = (0.35 + 0.15 * zoom).clamp(0.5, 1.1)
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+
     // ışık: sol üstte parlama, kenarlarda karartma
     canvas.drawCircle(
       c,
@@ -1211,6 +1259,27 @@ class _GlobePainter extends CustomPainter {
         tp.paint(canvas, pos);
       }
     }
+
+    // yakınlaşınca boyanan bölgenin üstünde gidilen şehrin adı
+    if (!showAllLabels) return;
+    regionPaths.forEach((region, path) {
+      final b = path.getBounds();
+      if ((b.center - c).distance > r * 0.95) return;
+      final tp = TextPainter(
+        text: TextSpan(
+          text: region.label,
+          style: const TextStyle(
+            fontFamily: kBodyFont,
+            color: Colors.white,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            shadows: [Shadow(blurRadius: 4, color: Colors.black)],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(b.center.dx - tp.width / 2, b.top - tp.height - 2));
+    });
   }
 
   /// Kara halkasını kürenin görünen yarısına keser. Görünmeyen kısımlar,
@@ -1322,7 +1391,7 @@ class _GlobePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GlobePainter old) =>
-      old.lon0 != lon0 || old.lat0 != lat0 || old.zoom != zoom || old.selected != selected || old.skyCenter != skyCenter || old.skyEdge != skyEdge || old.spread != spread || !identical(old.shape, shape) || !identical(old.visited, visited);
+      old.lon0 != lon0 || old.lat0 != lat0 || old.zoom != zoom || old.selected != selected || old.skyCenter != skyCenter || old.skyEdge != skyEdge || old.spread != spread || !identical(old.shape, shape) || !identical(old.visited, visited) || !identical(old.regions, regions);
 }
 
 // ---------------- KÜÇÜK DÖNEN KÜRE (giriş ekranı için) ----------------
