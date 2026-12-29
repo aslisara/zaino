@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'l10n.dart';
 import 'main.dart' show baseUrl, authHeaders, kCoral, kIce, kInk, kNavy;
 import 'notes.dart';
+import 'open_now.dart';
 import 'trip_dates.dart';
 import 'trip_store.dart';
 
@@ -226,6 +227,11 @@ class _TodayPageState extends State<TodayPage> {
           onPressed: () => _toggle(s),
           icon: const Icon(Icons.check),
           label: Text(t('Gezdim', 'Visited')),
+        ),
+        OpenNowButton(
+          name: s['name'],
+          city: _trip!['city'],
+          style: TextButton.styleFrom(foregroundColor: Colors.white),
         ),
       ]),
     ]);
