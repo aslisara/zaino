@@ -66,6 +66,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Bölge sınırları (Natural Earth, kamu malı); tool/build_regions.py üretir.
+  assets:
+    - assets/data/regions.json
+
   # "zaino" adı ve giriş başlığı Newsreader (48 punto için kesilmiş, ağırlık 450).
   # Başlıklar Bricolage Grotesque, metinler Figtree (SIL Open Font License, assets/fonts/OFL-*.txt).
   fonts:
